@@ -7,7 +7,7 @@ import soi
 import config
 import rag_memory  # <-- NOUVEAU : Import de la couche 4
 
-NB_SOUVENIRS = 20  # valeur par défaut, remplacée dynamiquement ci-dessous
+NOM = config.ENTITE.replace("_", " ").title()  # "elise" -> "Elise"
 
 CHEMIN_IDENTITE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -132,7 +132,7 @@ def demander_a_alice(message, historique):
 
 
 def evaluer_importance(msg_toi, msg_alice):
-    texte = f"Toi : {msg_toi}\nAlice : {msg_alice}"
+    texte = f"Toi : {msg_toi}\n{NOM} : {msg_alice}"
     try:
         messages = [
             {"role": "system", "content": PROMPT_IMPORTANCE},
@@ -146,7 +146,8 @@ def evaluer_importance(msg_toi, msg_alice):
         if chiffre not in (1, 2, 3):
             return 1
         return chiffre
-    except Exception:
+    except Exception as e:
+        print(f"[importance non évaluée, 1 par défaut : {e}]", flush=True)
         return 1
 
 
@@ -181,7 +182,7 @@ def ecrire_journal_du_jour():
 if __name__ == "__main__":
     memoire.initialiser()
     total = memoire.compter()
-    print(f"Alice est prête. Elle a {total} souvenirs en mémoire.")
+    print(f"{NOM} est prête. Elle a {total} souvenirs en mémoire.")
     print(f"Entrées de journal actuelles : {journal.compter_entrees()}.")
     print(f"Backend LLM actif : {llm.backend_actuel()}.")
     if not lire_identite():
@@ -197,7 +198,7 @@ if __name__ == "__main__":
             break
 
         if msg.strip().lower() in ("quit", "exit", "/bye"):
-            print("Alice > À bientôt.")
+            print(f"{NOM} > À bientôt.")
             ecrire_journal_du_jour()
             break
         if not msg.strip():
@@ -205,17 +206,17 @@ if __name__ == "__main__":
 
         historique = construire_historique()
 
-        print("Alice réfléchit...", flush=True)
+        print(f"{NOM} réfléchit...", flush=True)
         try:
             texte, pensee = demander_a_alice(msg, historique)
             texte = nettoyer_emojis(texte)
 
             if pensee and pensee.strip():
-                print("\n[~ pensée interne d'Alice ~]")
+                print(f"\n[~ pensée interne de {NOM} ~]")
                 print(pensee.strip())
                 print("[~ fin de la pensée ~]\n")
 
-            print("Alice > " + texte)
+            print(f"{NOM} > " + texte)
 
             importance = evaluer_importance(msg, texte)
             memoire.ajouter("toi", msg, importance)

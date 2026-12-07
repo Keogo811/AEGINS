@@ -296,7 +296,7 @@
             const badge = document.createElement('span');
             badge.className = 'importance importance-' + importance;
             badge.textContent = importance;
-            badge.title = 'Importance évaluée par Alice : ' + importance + '/3';
+            badge.title = 'Importance évaluée par ' + labelEntite + ' : ' + importance + '/3';
             label.appendChild(badge);
         }
         const contenu = document.createElement('div');
@@ -332,7 +332,7 @@
 
         bloc('toi', 'Toi', msg);
 
-        const attente = bloc('alice', 'Alice', 'réfléchit…');
+        const attente = bloc('alice', labelEntite, 'réfléchit…');
         attente.classList.add('attente');
 
         try {
