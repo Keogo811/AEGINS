@@ -1,5 +1,5 @@
 # rag_memory.py — Couche 4 : RAG borné sur le journal intime
-# Arc 14.3 : cooldown d'une session, chemins absolus, scores affichés.
+# Arc 14.5 : un écho trop long est tronqué au lieu d'être jeté.
 
 import os
 import json
@@ -194,16 +194,19 @@ def format_echoes_for_prompt(echoes: list[dict]) -> str:
 
     for e in echoes:
         words = e["text"].split()
-        
-        # Si l'ajout de ce chunk dépasse la limite, on s'arrête là.
-        # Simplicité et fiabilité : on préfère couper net plutôt que tronquer un mot au milieu.
-        if word_count + len(words) > MAX_WORDS_TOTAL:
+        reste = MAX_WORDS_TOTAL - word_count
+        if reste <= 0:
             break
-            
-        lines.append(f"- [{os.path.basename(e['source'])}] {e['text']}\n")
+        # Un écho trop long est coupé au dernier mot qui rentre (« … »),
+        # plutôt que jeté : une entrée entière dépasse souvent 150 mots.
+        if len(words) > reste:
+            words = words[:reste]
+            texte = " ".join(words) + " …"
+        else:
+            texte = " ".join(words)
+        lines.append(f"- [{os.path.basename(e['source'])}] {texte}\n")
         word_count += len(words)
 
-    # Si même le premier écho était trop long (ou aucun n'a été ajouté), on renvoie vide
     if len(lines) == 1:
         return ""
 
