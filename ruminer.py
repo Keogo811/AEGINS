@@ -1,6 +1,7 @@
 import config
 import journal
 import llm
+import soi
 import sys
 
 PROMPT_RUMINATION = (
@@ -20,7 +21,7 @@ def ruminer():
         return None
 
     messages = [
-        {"role": "system", "content": PROMPT_RUMINATION},
+        {"role": "system", "content": soi.prefixe_identite() + PROMPT_RUMINATION},
         {"role": "user", "content": extraits}
     ]
     contenu, _ = llm.appeler_llm(messages, modele_principal=True)

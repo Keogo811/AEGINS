@@ -9,11 +9,6 @@ import rag_memory  # <-- NOUVEAU : Import de la couche 4
 
 NOM = config.ENTITE.replace("_", " ").title()  # "elise" -> "Elise"
 
-CHEMIN_IDENTITE = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "identites", f"{config.ENTITE}.md"
-)
-
 PROMPT_IMPORTANCE = (
     "Voici un échange. Évalue son importance pour toi, sur une échelle de 1 à 3 :\n"
     "1 = banal (salutation, bavardage)\n"
@@ -50,10 +45,7 @@ def nettoyer_emojis(texte):
 
 
 def lire_identite():
-    if not os.path.exists(CHEMIN_IDENTITE):
-        return ""
-    with open(CHEMIN_IDENTITE, "r", encoding="utf-8") as f:
-        return f.read()
+    return soi.lire_identite()
 
 
 def construire_prompt_systeme():
@@ -153,7 +145,7 @@ def evaluer_importance(msg_toi, msg_alice):
 
 def ecrire_journal_du_jour():
     historique = construire_historique()
-    messages = [{"role": "system", "content": PROMPT_JOURNAL}]
+    messages = [{"role": "system", "content": soi.prefixe_identite() + PROMPT_JOURNAL}]
     messages.extend(historique)
     messages.append({
         "role": "user",
