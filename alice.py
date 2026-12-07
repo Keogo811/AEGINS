@@ -120,7 +120,6 @@ def demander_a_alice(message, historique):
     echoes_block = rag_memory.format_echoes_for_prompt(echoes)
     if echoes_block:
         prompt_systeme += "\n\n" + echoes_block + "\n"
-        print(f"[RAG] {len(echoes)} écho(s) trouvé(s).", flush=True) # Debug temporaire
         
     # 3. Assemblage final
     messages = [{"role": "system", "content": prompt_systeme}]
