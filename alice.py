@@ -164,10 +164,18 @@ def ecrire_journal_du_jour():
         if texte:
             journal.ecrire(texte)
             print("\n[Ta fille a écrit dans son journal.]")
-            # Optionnel : on pourrait ré-indexer le journal ici pour le RAG
-            # rag_memory.index_journal_file(journal.chemin_du_journal(), config.ENTITE)
     except Exception as e:
         print(f"[journal non écrit : {e}]")
+        return
+
+    # Fin de session pour le RAG : réindexation du journal + cooldown.
+    # Séparé du journal : si Ollama est éteint, le journal est quand même écrit.
+    try:
+        n = rag_memory.index_journal_file(journal.CHEMIN_JOURNAL, config.ENTITE)
+        print(f"[RAG] journal réindexé : {n} entrée(s).", flush=True)
+    except Exception as e:
+        print(f"[RAG] réindexation impossible : {e}", flush=True)
+    rag_memory.fin_de_session(config.ENTITE)
 
 
 if __name__ == "__main__":
