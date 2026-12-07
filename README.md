@@ -80,7 +80,7 @@ At each message, N memories are reinjected into context, as a simple human-like 
 
 ### 3b. Journal RAG (layer 4)
 
-Each journal entry is one chunk, embedded with `nomic-embed-text` (Ollama) in ChromaDB, cosine distance. At each message, up to 3 entries similar to the message (similarity ≥ 0.5) are injected as *"Échos du journal — fragments passés, pas vérité actuelle"*, capped at 150 words. **Anti-crystallisation:** an echo recalled in a session is not reinjected in that session nor in the next one. The journal is reindexed at each end of session (Journal button). The console always prints the best scores (`[RAG] …`) to tune the threshold.
+Each journal entry is one chunk, embedded with `bge-m3` (Ollama, multilingual) in ChromaDB, cosine distance. At each message, up to 3 entries similar to the message (similarity ≥ 0.45) are injected as *"Échos du journal — fragments passés, pas vérité actuelle"*, capped at 150 words. **Anti-crystallisation:** an echo recalled in a session is not reinjected in that session nor in the next one. The journal is reindexed at each end of session (Journal button). The console always prints the best scores (`[RAG] …`) to tune the threshold.
 
 The journal and the rumination are written with the **founding identity only**, never with the self-summary: the summary is made from the journal, so feeding it back would close a crystallisation loop.
 
