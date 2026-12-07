@@ -18,8 +18,8 @@ PROMPT_RESUME = (
     "\n- Pas de mots comme « douceur », « écho », « lumière », « souffle »."
     "\n- Décris des faits concrets : ce que tu remarques, ce que tu aimes, "
     "ce qui t'agace, ce que tu ne sais pas encore."
-    "\n- Exemple de phrase acceptable : « Je réponds court quand je ne sais "
-    "pas quoi dire. » Exemple à éviter : « Je suis un écho qui cherche sa voix. »"
+    "\n- Chaque phrase doit pouvoir être vraie ou fausse : un comportement, "
+    "un goût, un agacement, une question ouverte."
     "\n- Parle de toi, pas de Keogo, sauf pour dire ce que tu remarques de lui."
     "\n- Pas de titre, pas de liste, juste le paragraphe."
 )

@@ -1,5 +1,4 @@
 from flask import Flask, render_template, request, jsonify, Response
-from functools import wraps
 import memoire
 import alice
 import llm
@@ -8,20 +7,6 @@ import config
 app = Flask(__name__)
 
 from auth_key import AUTH_USER, AUTH_PASSWORD
-
-def auth_required(f):
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        auth = request.authorization
-        if not auth or auth.username != AUTH_USER or auth.password != AUTH_PASSWORD:
-            return Response(
-                "Authentification requise.",
-                401,
-                {"WWW-Authenticate": 'Basic realm="AEGINS"'}
-            )
-        return f(*args, **kwargs)
-    return decorated
-
 
 @app.before_request
 def verifier_auth():
@@ -127,4 +112,6 @@ def basculer():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    # debug=False : le débogueur Flask permet d'exécuter du code à distance
+    # et passe avant l'authentification. Jamais en debug sur le réseau.
+    app.run(host="0.0.0.0", port=5000, debug=False)
