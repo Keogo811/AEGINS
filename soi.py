@@ -8,6 +8,10 @@ DOSSIER_DATA = os.path.join(
     "data", config.ENTITE
 )
 CHEMIN_RESUME = os.path.join(DOSSIER_DATA, "resume.md")
+CHEMIN_IDENTITE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "identites", f"{config.ENTITE}.md"
+)
 
 PROMPT_RESUME = (
     "Voici des extraits de ton journal des derniers jours. "
@@ -18,11 +22,33 @@ PROMPT_RESUME = (
     "\n- Pas de mots comme « douceur », « écho », « lumière », « souffle »."
     "\n- Décris des faits concrets : ce que tu remarques, ce que tu aimes, "
     "ce qui t'agace, ce que tu ne sais pas encore."
-    "\n- Exemple de phrase acceptable : « Je réponds court quand je ne sais "
-    "pas quoi dire. » Exemple à éviter : « Je suis un écho qui cherche sa voix. »"
+    "\n- Chaque phrase doit pouvoir être vraie ou fausse : un comportement, "
+    "un goût, un agacement, une question ouverte."
     "\n- Parle de toi, pas de Keogo, sauf pour dire ce que tu remarques de lui."
     "\n- Pas de titre, pas de liste, juste le paragraphe."
 )
+
+
+def lire_identite():
+    if not os.path.exists(CHEMIN_IDENTITE):
+        return ""
+    with open(CHEMIN_IDENTITE, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def prefixe_identite():
+    """Identité fondatrice SEULE (sans le résumé de soi), pour le journal
+    et la rumination. Le résumé est volontairement absent : il est fabriqué
+    à partir du journal, le lui redonner créerait une boucle fermée
+    résumé -> journal -> résumé (cristallisation). L'identité, elle,
+    ne change qu'à la main : pas de boucle."""
+    identite = lire_identite().strip()
+    if not identite:
+        return ""
+    return (
+        "Voici d'où tu pars (ton identité fondatrice) :\n\n"
+        f"-----\n{identite}\n-----\n\n"
+    )
 
 
 def lire_resume():

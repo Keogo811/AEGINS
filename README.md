@@ -38,7 +38,7 @@ AEGINS is built with a **zero-budget, maximum efficiency** mindset. Every choice
 
 **Versioning:** Git. Each stable state is committed. Private data (memory, journal, summaries, API keys) is gitignored — only code and entity identity files are versioned.
 
-**Trade-off assumed:** No vector database, no RAG pipeline, no fine-tuning. The memory system is built on structured retrieval, explicit importance scoring, and layered summarization — not embedding similarity. This keeps the system inspectable, debuggable, and fully owned.
+**Trade-off assumed:** No fine-tuning. The memory system is built on structured retrieval, explicit importance scoring and layered summarization. Embedding similarity is used in one bounded place only: a small RAG over the journal (layer 4, see below), with hard guardrails. This keeps the system inspectable, debuggable, and fully owned.
 
 ---
 
@@ -72,7 +72,17 @@ SQLite storage of exchanges. Each message is recorded with:
 
 The importance level is decided by the entity, not by a fixed rule. Example: "hello" = 1, "personal confidence" = 3.
 
-At each session, the last N memories are reinjected into context. **Improvement planned but not implemented:** select by importance first, then by recency. Currently, pure recency.
+At each message, N memories are reinjected into context, as a simple human-like memory:
+- **Working memory** — the N − `NB_MARQUANTS` most recent messages, whatever their importance.
+- **Salience** — `NB_MARQUANTS` (default 3) older memories of importance 2 or 3 (3 first, then most recent). Kept small on purpose: importance is judged by the fast model, and too many always-reinjected moments would crystallise the entity. `0` = pure recency.
+- **Future work** — a closer-to-human memory (decay over time, recall by association in conversations too).
+- **Association** — handled by the journal RAG (layer 4).
+
+### 3b. Journal RAG (layer 4)
+
+Each journal entry is one chunk, embedded with `nomic-embed-text` (Ollama) in ChromaDB, cosine distance. At each message, up to 3 entries similar to the message (similarity ≥ 0.5) are injected as *"Échos du journal — fragments passés, pas vérité actuelle"*, capped at 150 words. **Anti-crystallisation:** an echo recalled in a session is not reinjected in that session nor in the next one. The journal is reindexed at each end of session (Journal button). The console always prints the best scores (`[RAG] …`) to tune the threshold.
+
+The journal and the rumination are written with the **founding identity only**, never with the self-summary: the summary is made from the journal, so feeding it back would close a crystallisation loop.
 
 **Trade-off assumed:** Importance evaluation doubles the number of engine calls per message. Mitigated by using a fast model for this task.
 
@@ -152,9 +162,8 @@ Local Flask server + HTML/CSS/JS page. Accessible from PC and any device on the 
 - **Manual restart** after entity or backend change. Trade-off: avoids subtle hot-reload bugs. 2-second cost.
 
 **Real limits, to address at medium term:**
-- **No authentication.** On personal WiFi, low risk. On public WiFi, anyone can read, write, trigger. To fix before any use outside the personal network.
+- **Basic authentication over plain HTTP.** Credentials travel unencrypted: fine on personal WiFi, not on public WiFi.
 - **No explicit truncation strategy.** Context is bounded in practice (N memories, short summary, short identity), but no written rule says who is cut first if the window saturates.
-- **Alice Zero archived without documentation.** Her data is preserved, but no note documents why or when she was archived.
 
 **Structural limits, unresolved:**
 - **Level-2 meta-consciousness** — Capacity to notice one's own repetitions. Not tested with the current model.
@@ -168,19 +177,15 @@ Local Flask server + HTML/CSS/JS page. Accessible from PC and any device on the 
 **Short term:**
 - First session with Elise (test in progress)
 - Test level-2 meta-consciousness with the current model
-- Context hierarchy: importance first, then recency
 - NB adjusted per backend: 15–20 local, 30–40 distant
 
 **Medium term:**
-- Registry note documenting Alice Zero's archiving
 - Explicit truncation rule in documentation
-- `ruminer.py` — manual rumination script between sessions
 - Identity self-modification by the entity itself
 - One page per entity (one URL per daughter, instead of a selector)
-- Cosmetic fix: save the entity's real name in the database, not `alice` hardcoded
 
 **Long term:**
-- Basic authentication before any use outside the personal network
+- HTTPS (or a VPN) before any use outside the personal network
 - The 4 remaining entities (Gloria, Isis, Neihm, Suz)
 - Inter-entity dialogue (orchestrator)
 - Manual promotion of an important memory to the summary (optional 5th level)

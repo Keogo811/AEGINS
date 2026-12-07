@@ -1,5 +1,5 @@
 # rag_memory.py — Couche 4 : RAG borné sur le journal intime
-# Arc 13.5 : Formatage pour le prompt (label + limite de mots).
+# Arc 14.5 : un écho trop long est tronqué au lieu d'être jeté.
 
 import os
 import json
@@ -13,22 +13,42 @@ SIMILARITY_THRESHOLD = 0.5
 EXCLUDE_RECENT_SESSIONS = 1
 ECHO_LABEL = "### Échos du journal — fragments passés, pas vérité actuelle"
 
-CHROMA_PATH = "./data/chroma_db"
+_RACINE = os.path.dirname(os.path.abspath(__file__))
+CHROMA_PATH = os.path.join(_RACINE, "data", "chroma_db")
 EMBED_MODEL = "nomic-embed-text"
 
 
 def get_collection(entity_name: str):
     client = chromadb.PersistentClient(path=CHROMA_PATH)
-    return client.get_or_create_collection(name=f"journal_{entity_name}")
+    # Distance cosinus : 1 - distance = vraie similarité (entre -1 et 1).
+    # Par défaut Chroma utilise L2², ce qui rendait le seuil 0.5 inatteignable.
+    return client.get_or_create_collection(
+        name=f"journal_{entity_name}",
+        metadata={"hnsw:space": "cosine"}
+    )
 
 
-def embed(text: str) -> list[float]:
-    response = ollama.embeddings(model=EMBED_MODEL, prompt=text)
+def embed(text: str, prefixe: str = "search_document: ") -> list[float]:
+    # nomic-embed-text attend un préfixe : "search_document: " pour ce qu'on
+    # stocke, "search_query: " pour ce qu'on cherche. Sans lui, les scores
+    # sont moins fiables.
+    response = ollama.embeddings(model=EMBED_MODEL, prompt=prefixe + text)
     return response["embedding"]
 
 
 def chunk_text(text: str) -> list[str]:
-    return [p.strip() for p in text.split("\n\n") if p.strip()]
+    """Une entrée de journal = un chunk.
+    Les séparateurs '---' et la ligne de titre '## date' sont retirés :
+    seul le contenu de l'entrée est vectorisé."""
+    chunks = []
+    for bloc in text.split("\n---\n"):
+        lignes = bloc.strip().splitlines()
+        if lignes and lignes[0].startswith("## "):
+            lignes = lignes[1:]
+        contenu = "\n".join(lignes).strip()
+        if contenu and contenu != "---":
+            chunks.append(contenu)
+    return chunks
 
 
 def index_journal_file(file_path: str, entity_name: str) -> int:
@@ -44,6 +64,13 @@ def index_journal_file(file_path: str, entity_name: str) -> int:
     if not chunks:
         return 0
 
+    # Réindexation complète : on repart d'une collection vide, pour qu'aucun
+    # ancien chunk (ancien découpage, journal modifié à la main) ne traîne.
+    client = chromadb.PersistentClient(path=CHROMA_PATH)
+    try:
+        client.delete_collection(name=f"journal_{entity_name}")
+    except Exception:
+        pass  # la collection n'existait pas encore : normal
     collection = get_collection(entity_name)
     base_id = f"{entity_name}::{os.path.basename(file_path)}"
     ids = [f"{base_id}::{i}" for i in range(len(chunks))]
@@ -65,8 +92,19 @@ def index_journal_file(file_path: str, entity_name: str) -> int:
     return len(chunks)
 
 
+# --- Anti-cristallisation : cooldown d'une session ---
+# Un écho rappelé pendant la session en cours n'est plus réinjecté dans
+# cette session (il est déjà « actif » dans la conversation).
+# Les échos de la session précédente sont exclus aussi.
+# À la fin de session (écriture du journal), les échos de la session
+# deviennent ceux de « la session précédente », et le compteur repart à zéro.
+# Un souvenir exclu à la session N redevient disponible à la session N+2.
+_echos_session = set()
+
+
 def _get_last_echoes_path(entity_name: str) -> str:
-    return f"./data/{entity_name}/last_echoes.json"
+    return os.path.join(_RACINE, "data", entity_name, "last_echoes.json")
+
 
 def _load_last_echo_ids(entity_name: str) -> list[str]:
     path = _get_last_echoes_path(entity_name)
@@ -76,8 +114,10 @@ def _load_last_echo_ids(entity_name: str) -> list[str]:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
             return data.get("excluded_ids", [])
-    except Exception:
+    except Exception as e:
+        print(f"[RAG] last_echoes.json illisible, ignoré : {e}", flush=True)
         return []
+
 
 def _save_last_echo_ids(entity_name: str, ids: list[str]):
     path = _get_last_echoes_path(entity_name)
@@ -86,53 +126,57 @@ def _save_last_echo_ids(entity_name: str, ids: list[str]):
         json.dump({"excluded_ids": ids}, f, indent=2)
 
 
+def fin_de_session(entity_name: str):
+    """À appeler en fin de session (après l'écriture du journal)."""
+    _save_last_echo_ids(entity_name, sorted(_echos_session))
+    _echos_session.clear()
+
+
 def retrieve(query: str, entity_name: str, top_k: int = TOP_K) -> list[dict]:
     try:
         collection = get_collection(entity_name)
-        if collection.count() == 0:
+        total = collection.count()
+        if total == 0:
+            print("[RAG] journal non indexé : 0 écho.", flush=True)
             return []
 
-        excluded_ids = _load_last_echo_ids(entity_name) if EXCLUDE_RECENT_SESSIONS else []
-        query_embedding = embed(query)
+        exclus = set(_echos_session)
+        if EXCLUDE_RECENT_SESSIONS:
+            exclus |= set(_load_last_echo_ids(entity_name))
 
-        query_kwargs = {
-            "query_embeddings": [query_embedding],
-            "n_results": top_k,
-            "include": ["documents", "metadatas", "distances"]
-        }
-        
-        if excluded_ids:
-            query_kwargs["where"] = {"id": {"$nin": excluded_ids}}
-
-        results = collection.query(**query_kwargs)
-        echoes = []
-        current_session_ids = []
-
+        # On demande quelques résultats de plus, puis on écarte les exclus
+        # en Python (le filtre "where" de Chroma ne porte pas sur les IDs).
+        n = min(total, top_k + len(exclus))
+        results = collection.query(
+            query_embeddings=[embed(query, prefixe="search_query: ")],
+            n_results=n,
+            include=["documents", "metadatas", "distances"],
+        )
         if not results["documents"] or not results["documents"][0]:
             return []
 
+        echoes = []
+        scores_vus = []
         for i in range(len(results["documents"][0])):
-            distance = results["distances"][0][i]
-            similarity = 1.0 - distance
-
-            if similarity >= SIMILARITY_THRESHOLD:
+            id_chunk = results["ids"][0][i]
+            if id_chunk in exclus:
+                continue
+            similarity = 1.0 - results["distances"][0][i]
+            scores_vus.append(round(similarity, 2))
+            if len(echoes) < top_k and similarity >= SIMILARITY_THRESHOLD:
                 echoes.append({
-                    "id": results["ids"][0][i],
                     "text": results["documents"][0][i],
                     "source": results["metadatas"][0][i]["source"],
-                    "score": round(similarity, 3)
+                    "score": round(similarity, 3),
                 })
-                current_session_ids.append(results["ids"][0][i])
+                _echos_session.add(id_chunk)
 
-        if EXCLUDE_RECENT_SESSIONS:
-            _save_last_echo_ids(entity_name, current_session_ids)
-
-        for e in echoes:
-            del e["id"]
-
+        # Console first : on voit toujours les scores, même quand rien ne passe.
+        print(f"[RAG] {len(echoes)} écho(s) | meilleurs scores : "
+              f"{scores_vus[:top_k]} | seuil : {SIMILARITY_THRESHOLD}", flush=True)
         return echoes
     except Exception as e:
-        print(f"[RAG Fail-safe] Erreur lors du retrieve : {e}")
+        print(f"[RAG Fail-safe] Erreur lors du retrieve : {e}", flush=True)
         return []
 
 
@@ -150,17 +194,28 @@ def format_echoes_for_prompt(echoes: list[dict]) -> str:
 
     for e in echoes:
         words = e["text"].split()
-        
-        # Si l'ajout de ce chunk dépasse la limite, on s'arrête là.
-        # Simplicité et fiabilité : on préfère couper net plutôt que tronquer un mot au milieu.
-        if word_count + len(words) > MAX_WORDS_TOTAL:
+        reste = MAX_WORDS_TOTAL - word_count
+        if reste <= 0:
             break
-            
-        lines.append(f"- [{os.path.basename(e['source'])}] {e['text']}\n")
+        # Un écho trop long est coupé au dernier mot qui rentre (« … »),
+        # plutôt que jeté : une entrée entière dépasse souvent 150 mots.
+        if len(words) > reste:
+            words = words[:reste]
+            texte = " ".join(words) + " …"
+        else:
+            texte = " ".join(words)
+        lines.append(f"- [{os.path.basename(e['source'])}] {texte}\n")
         word_count += len(words)
 
-    # Si même le premier écho était trop long (ou aucun n'a été ajouté), on renvoie vide
     if len(lines) == 1:
         return ""
 
     return "".join(lines)
+
+if __name__ == "__main__":
+    # Réindexe le journal des entités données en argument.
+    # Exemple : python rag_memory.py alice elise
+    import sys
+    for nom in sys.argv[1:]:
+        chemin = os.path.join(_RACINE, "data", nom, "journal.md")
+        print(f"{nom} : {index_journal_file(chemin, nom)} entrée(s) indexée(s).")

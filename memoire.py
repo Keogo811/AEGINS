@@ -51,22 +51,34 @@ def compter():
     return total
 
 def derniers_souvenirs(n=20):
-    """Retourne les n souvenirs les plus pertinents, triés par :
-    1. importance décroissante (3 > 2 > 1)
-    2. récence décroissante (id le plus récent en premier)
-    Le résultat final est remis dans l'ordre chronologique
-    (du plus ancien au plus récent) pour le contexte."""
+    """Retourne n souvenirs, comme une mémoire humaine simple :
+    1. Mémoire de travail : les n - config.NB_MARQUANTS messages les plus
+       récents, quelle que soit leur importance.
+    2. Saillance : config.NB_MARQUANTS souvenirs plus anciens
+       d'importance 2 ou 3 (3 d'abord, puis les plus récents).
+       Les souvenirs banals (1) anciens sont « oubliés ».
+    (Le troisième mécanisme, l'association, est assuré par le RAG.)
+    Le résultat est remis dans l'ordre chronologique pour le contexte."""
+    nb_recents = max(n - config.NB_MARQUANTS, 0)
     conn = sqlite3.connect(CHEMIN_DB)
     curseur = conn.cursor()
     curseur.execute(
-        "SELECT date, role, contenu FROM souvenirs "
-        "ORDER BY importance DESC, id DESC LIMIT ?",
-        (n,)
+        "SELECT id, date, role, contenu FROM souvenirs "
+        "ORDER BY id DESC LIMIT ?",
+        (nb_recents,)
     )
-    lignes = curseur.fetchall()
+    recents = curseur.fetchall()
+    plus_ancien_recent = min((r[0] for r in recents), default=0)
+    curseur.execute(
+        "SELECT id, date, role, contenu FROM souvenirs "
+        "WHERE id < ? AND importance >= 2 "
+        "ORDER BY importance DESC, id DESC LIMIT ?",
+        (plus_ancien_recent, n - nb_recents)
+    )
+    marquants = curseur.fetchall()
     conn.close()
-    # Remettre dans l'ordre chronologique pour le contexte
-    return list(reversed(lignes))
+    lignes = sorted(recents + marquants)  # tri par id = ordre chronologique
+    return [(date, role, contenu) for _, date, role, contenu in lignes]
 
 if __name__ == "__main__":
     initialiser()
