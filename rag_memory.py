@@ -1,5 +1,5 @@
 # rag_memory.py — Couche 4 : RAG borné sur le journal intime
-# Arc 14.5 : un écho trop long est tronqué au lieu d'être jeté.
+# Arc 14.6 : modèle d'embedding multilingue (bge-m3).
 
 import os
 import json
@@ -15,7 +15,9 @@ ECHO_LABEL = "### Échos du journal — fragments passés, pas vérité actuelle
 
 _RACINE = os.path.dirname(os.path.abspath(__file__))
 CHROMA_PATH = os.path.join(_RACINE, "data", "chroma_db")
-EMBED_MODEL = "nomic-embed-text"
+# Modèle multilingue : nomic-embed-text (surtout anglais) donnait ~0.64 à une
+# question sans rapport contre ~0.69 à une question liée, sur un journal français.
+EMBED_MODEL = "bge-m3"
 
 
 def get_collection(entity_name: str):
@@ -29,9 +31,10 @@ def get_collection(entity_name: str):
 
 
 def embed(text: str, prefixe: str = "search_document: ") -> list[float]:
-    # nomic-embed-text attend un préfixe : "search_document: " pour ce qu'on
-    # stocke, "search_query: " pour ce qu'on cherche. Sans lui, les scores
-    # sont moins fiables.
+    # Les modèles nomic attendent un préfixe ("search_document: " pour ce
+    # qu'on stocke, "search_query: " pour ce qu'on cherche). Les autres non.
+    if "nomic" not in EMBED_MODEL:
+        prefixe = ""
     response = ollama.embeddings(model=EMBED_MODEL, prompt=prefixe + text)
     return response["embedding"]
 
