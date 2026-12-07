@@ -73,8 +73,9 @@ SQLite storage of exchanges. Each message is recorded with:
 The importance level is decided by the entity, not by a fixed rule. Example: "hello" = 1, "personal confidence" = 3.
 
 At each message, N memories are reinjected into context, as a simple human-like memory:
-- **Working memory** — the `NB_RECENTS` most recent messages (the current conversation), whatever their importance.
-- **Salience** — the rest is filled with older memories of importance 2 or 3 (3 first, then most recent). Old banal memories (1) are "forgotten".
+- **Working memory** — the N − `NB_MARQUANTS` most recent messages, whatever their importance.
+- **Salience** — `NB_MARQUANTS` (default 3) older memories of importance 2 or 3 (3 first, then most recent). Kept small on purpose: importance is judged by the fast model, and too many always-reinjected moments would crystallise the entity. `0` = pure recency.
+- **Future work** — a closer-to-human memory (decay over time, recall by association in conversations too).
 - **Association** — handled by the journal RAG (layer 4).
 
 ### 3b. Journal RAG (layer 4)

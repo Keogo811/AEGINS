@@ -52,14 +52,14 @@ def compter():
 
 def derniers_souvenirs(n=20):
     """Retourne n souvenirs, comme une mémoire humaine simple :
-    1. Mémoire de travail : les config.NB_RECENTS messages les plus récents
-       (la conversation en cours), quelle que soit leur importance.
-    2. Saillance : le reste est complété par les souvenirs plus anciens
+    1. Mémoire de travail : les n - config.NB_MARQUANTS messages les plus
+       récents, quelle que soit leur importance.
+    2. Saillance : config.NB_MARQUANTS souvenirs plus anciens
        d'importance 2 ou 3 (3 d'abord, puis les plus récents).
        Les souvenirs banals (1) anciens sont « oubliés ».
     (Le troisième mécanisme, l'association, est assuré par le RAG.)
     Le résultat est remis dans l'ordre chronologique pour le contexte."""
-    nb_recents = min(config.NB_RECENTS, n)
+    nb_recents = max(n - config.NB_MARQUANTS, 0)
     conn = sqlite3.connect(CHEMIN_DB)
     curseur = conn.cursor()
     curseur.execute(

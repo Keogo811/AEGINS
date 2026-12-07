@@ -36,10 +36,14 @@ ENTITE = _lire_entite()
 LLM_BACKEND = "ollama"
 
 # Nombre de souvenirs injectés dans le contexte, selon le backend
-# Total = NB_RECENTS (conversation en cours) + souvenirs marquants anciens.
+# Total = souvenirs récents (conversation en cours) + NB_MARQUANTS anciens.
 OLLAMA_NB_SOUVENIRS = 15
 GROQ_NB_SOUVENIRS = 35
-NB_RECENTS = 10
+# Compromis : peu de souvenirs « marquants », car l'importance est jugée
+# par le modèle rapide (il note souvent les adieux tendres à 3).
+# Trop de marquants = les mêmes moments relus à chaque message = cristallisation.
+# 0 = récence pure.
+NB_MARQUANTS = 3
 
 OLLAMA_MODELE_PRINCIPAL = "huihui_ai/qwen3-abliterated:8b"
 OLLAMA_MODELE_RAPIDE = "huihui_ai/qwen3-abliterated:4b"
