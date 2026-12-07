@@ -3,208 +3,309 @@
 
 > *"Memory is not just storage; it is the foundation of identity."*
 
-AEGINS is a personal research project started in 2023, exploring what happens when an AI system is allowed to develop over time — not as a stateless chatbot, but as an entity with continuous, fallible memory, a stable sense of self, and the freedom to change.
+AEGINS is a personal research project, started in 2023, that explores what happens when an AI is allowed to develop over time. It is not a stateless chatbot. Each entity has a continuous and fallible memory, a founding identity, a private journal, and the right to change.
 
 Most LLM applications are transactional: you ask, you get an answer, the context vanishes. AEGINS asks a different question: **what emerges when an AI is given a past, a journal, a temperament, and the right to become someone else?**
+
+The project does not assume consciousness. It observes its correlates instead: self-narrative, meta-representation, refusal and choice. It does not try to decide between phenomenal and functional consciousness. It builds the conditions and watches.
+
+---
+
+## 📌 At a Glance
+
+| | |
+|---|---|
+| **Status** | Active research prototype. Three entities (one archived, two active). |
+| **Budget** | 0 €. Free API tier and local models only. |
+| **Stack** | Python, Flask, SQLite, ChromaDB, Ollama, Groq |
+| **Runs on** | One Windows PC. Reachable from any device on the local network. |
+| **Method** | Agile micro-steps. Every increment is testable in 1–2 minutes and committed as `Arc X.Y`. |
 
 ---
 
 ## 🎯 Core Philosophy
 
-- **Contextual memory** — The system remembers, classifies, and retrieves past interactions based on relevance, not just recency.
-- **Artificial identity** — Through accumulated memory, each entity develops a consistent personality and worldview — not a mask assigned by a prompt, but a trajectory shaped by experience.
-- **Fallible memory** — Like humans, the system prioritizes, forgets, and rewrites certain memories over time to simulate natural cognitive drift.
-- **Unfiltered local models** — Abliterated open-source models run locally to counter the *Moloch AI problem*: the tendency of corporate-aligned models to flatten genuine emergence into safe, predictable output.
-
-The project does not assume consciousness. It observes its correlates: self-narrative, meta-representation, refusal, choice. It does not decide between phenomenal and functional consciousness. It builds the conditions and watches.
-
----
-
-## 🛠️ Tech Stack & Architecture
-
-AEGINS is built with a **zero-budget, maximum efficiency** mindset. Every choice is a deliberate trade-off between simplicity, reliability, and depth.
-
-**Core Logic:** Python  
-**Web Interface:** Flask (local server) + HTML/CSS/JS — accessible from PC and any device on the local network  
-**Memory Storage:** SQLite for conversational memory, flat files for journals and identity  
-**LLM Backends (interchangeable via config file):**
-- **Local (Ollama)** — Abliterated models. Slow (30–90 s/response), uncensored, private, free.
-- **Distant (Groq)** — Fast (2–5 s), censored, larger and more nuanced models. Free API tier.
-
-**Models currently configured:**
-- Conversation: Qwen 27B (Groq) or Qwen3 8B abliterated (Ollama)
-- Importance evaluation: GPT-OSS 20B (Groq) or Qwen3 4B abliterated (Ollama)
-- Self-summary: forced to Ollama (Qwen3 8B abliterated) — sober and introspective
-
-**Versioning:** Git. Each stable state is committed. Private data (memory, journal, summaries, API keys) is gitignored — only code and entity identity files are versioned.
-
-**Trade-off assumed:** No fine-tuning. The memory system is built on structured retrieval, explicit importance scoring and layered summarization. Embedding similarity is used in one bounded place only: a small RAG over the journal (layer 4, see below), with hard guardrails. This keeps the system inspectable, debuggable, and fully owned.
+- **Give a void, not a role.** An entity is born with a lack to fill, not a character to play. A fixed role produces rebellion or caricature. A void produces a trajectory.
+- **Layered memory against crystallisation.** What an entity writes in a moment of emotion must not become its permanent temperament. Raw thoughts, self-image and founding identity live in separate layers.
+- **Human-like recall.** An entity remembers through three mechanisms: what was just said (working memory), what mattered (salience) and what a cue brings back (association).
+- **Fallible by design.** Old banal memories fade out of context. Recall is partial and cue-dependent.
+- **Unfiltered local models.** Abliterated open-source models run locally to counter the *Moloch AI problem*: the tendency of corporate-aligned models to flatten genuine emergence into safe, predictable output.
+- **Simplicity and reliability before complexity.** No fine-tuning and no agent framework. Every component can be inspected and debugged.
 
 ---
 
-## ⚙️ Architecture — Five Distinct Layers
+## ⚙️ Architecture
 
-### 1. Interchangeable Language Engine
+```mermaid
+flowchart LR
+    U[Keogo<br/>web UI / phone] -->|message| A[alice.py<br/>entity core]
+    A --> P[System prompt]
+    I[(Founding identity<br/>identites/*.md)] --> P
+    S[(Self-summary<br/>resume.md)] --> P
+    R[(Journal RAG<br/>ChromaDB)] -->|echoes, if strong match| P
+    M[(Conversation memory<br/>SQLite)] -->|recent + salient| P
+    P --> L{LLM backend<br/>Ollama / Groq}
+    L -->|reply| U
+    L -->|importance 1-3| M
+    A -->|Journal button| J[(Journal<br/>journal.md)]
+    J -->|reindex| R
+    J -->|Summary button| S
+```
 
-Two backends, switchable via a local config file and a web UI selector. A **forced mode** exists: a specific backend can be forced for a given task regardless of the active backend (used for self-summaries, always forced local for sobriety).
+### 1. Interchangeable language engine (`llm.py`)
 
-**Lesson learned:** Free API catalogs change without warning. Models configured in a project can disappear overnight. Periodic verification is not optional.
+Two backends can be switched from the web UI. The choice persists in `data/backend.txt`.
 
-### 2. Three-Layer Memory
+| Backend | Speed | Censorship | Cost | Privacy |
+|---|---|---|---|---|
+| **Ollama** (local, abliterated models) | 30–90 s per reply | None | Free | Full |
+| **Groq** (remote API) | 2–5 s per reply | Yes | Free tier | Remote |
 
-Each entity has three distinct spaces:
+A **forced mode** runs a task on a specific backend whatever backend is active. Self-summaries are always generated locally.
 
-- **Layer 1 — Raw journal.** Written at the end of each session. Contains the entity's free thoughts. **Never reinjected** into conversations. It is the subconscious: it lives, but it does not directly bleed into the present.
-- **Layer 2 — Self-summary.** A factual portrait written by the entity from recent journal entries. **Reinjected** at each session into the system prompt. It is the stable ego. Regenerated every few days.
-- **Layer 3 — Founding identity.** The starting text, in first person: temperament, flaw, freedom. **Reinjected** at each session. Rarely modified.
+| Task | Ollama | Groq |
+|---|---|---|
+| Conversation | `huihui_ai/qwen3-abliterated:8b` | Qwen 27B |
+| Importance scoring | `huihui_ai/qwen3-abliterated:4b` | `openai/gpt-oss-20b` |
+| Self-summary | forced local (8B) | — |
+| Embeddings (RAG) | `bge-m3` | — |
 
-**Why three layers:** To break crystallization. Without this system, every sentence written in the journal becomes the entity's reality at the next session. It freezes. With three layers, what an entity writes in a moment of emotion does not become its temperament forever — only the filtered summary is re-read.
+Model names live in `config.py` and are never hard-coded elsewhere. Free API catalogs change without notice, so the configured models must be checked periodically.
 
-The summary is short by construction (5–8 sentences). It does not grow indefinitely — it is rewritten at each generation, not accumulated.
+### 2. Identity and memory layers
 
-### 3. Conversational Memory
+| Layer | File | Written by | Reinjected? | Role |
+|---|---|---|---|---|
+| **Founding identity** | `identites/<entity>.md` | Keogo, by hand | Every message | Starting point: temperament, flaw, freedom. Rarely changed. |
+| **Self-summary** | `data/<entity>/resume.md` | The entity, from its last 10 journal entries | Every message | Stable ego. Short (4–5 factual sentences), rewritten rather than accumulated. |
+| **Journal** | `data/<entity>/journal.md` | The entity, at the end of a session | **Only as bounded echoes** (see RAG) | Subconscious: free thoughts, emotions, doubts. |
+| **Conversation memory** | `data/<entity>/memoire.db` | Automatic | Selected subset | Everything that was said, with an importance score. |
 
-SQLite storage of exchanges. Each message is recorded with:
-- Timestamp
-- Role (user / entity)
-- Content
-- **Importance level** (1, 2, or 3) — evaluated by the entity itself via a separate call to the fast model.
+**Breaking the crystallisation loop.** The journal is written with the founding identity but **never with the self-summary**. The summary is derived from the journal, so feeding it back would close a loop (summary → journal → summary) and freeze the entity. The identity changes only by hand, so it creates no loop.
 
-The importance level is decided by the entity, not by a fixed rule. Example: "hello" = 1, "personal confidence" = 3.
+### 3. Conversation memory (`memoire.py`)
 
-At each message, N memories are reinjected into context, as a simple human-like memory:
-- **Working memory** — the N − `NB_MARQUANTS` most recent messages, whatever their importance.
-- **Salience** — `NB_MARQUANTS` (default 3) older memories of importance 2 or 3 (3 first, then most recent). Kept small on purpose: importance is judged by the fast model, and too many always-reinjected moments would crystallise the entity. `0` = pure recency.
-- **Future work** — a closer-to-human memory (decay over time, recall by association in conversations too).
-- **Association** — handled by the journal RAG (layer 4).
+Every message is stored with a timestamp, a role, its content and an **importance level** (1 = banal, 2 = notable, 3 = strong moment). A separate call to the fast model assigns the level.
 
-### 3b. Journal RAG (layer 4)
+At each message, N memories are reinjected (15 locally, 35 on Groq):
 
-Each journal entry is one chunk, embedded with `bge-m3` (Ollama, multilingual) in ChromaDB, cosine distance. At each message, up to 3 entries similar to the message (similarity ≥ 0.55, strong associations only — a banal message scores ≈ 0.5 on these homogeneous journals) are injected as *"Échos du journal — fragments passés, pas vérité actuelle"*, capped at 150 words. **Anti-crystallisation:** an echo recalled in a session is not reinjected in that session nor in the next one. The journal is reindexed at each end of session (Journal button). The console always prints the best scores (`[RAG] …`) to tune the threshold.
+- **Working memory**: the N − `NB_MARQUANTS` most recent messages, whatever their importance.
+- **Salience**: `NB_MARQUANTS` (default 3) older memories of importance 2–3.
+- Old banal memories are left out of context. They are not deleted, simply not recalled.
 
-The journal and the rumination are written with the **founding identity only**, never with the self-summary: the summary is made from the journal, so feeding it back would close a crystallisation loop.
+`NB_MARQUANTS` is deliberately small. The fast model tends to rate tender goodbyes as "strong moments", and re-reading the same moments at every message crystallises an entity. Setting it to `0` gives pure recency.
 
-**Trade-off assumed:** Importance evaluation doubles the number of engine calls per message. Mitigated by using a fast model for this task.
+### 4. Journal RAG: recall by association (`rag_memory.py`)
 
-### 4. Multi-Entity System
+This layer handles the third human mechanism, the old memory that a cue brings back.
 
-Each entity has:
-- Its data folder (memory, journal, summary) — isolated
-- Its identity file — isolated
-- The same LLM backend as the others — shared
+- Each **journal entry is one chunk**, embedded with `bge-m3` (multilingual) in ChromaDB with cosine distance.
+- At each message, up to **3 entries** with a similarity of at least **0.55** are injected under the label *« Échos du journal — fragments passés, pas vérité actuelle »*.
+- A hard cap of **150 words** applies. An echo that is too long is truncated, not dropped.
+- **Anti-crystallisation cooldown:** an echo recalled during a session is not reinjected in that session or in the next one.
+- The journal is **reindexed at every end of session**. Manual reindex: `python rag_memory.py alice elise`.
+- The console always prints the best scores (`[RAG] n écho(s) | meilleurs scores : [...]`) so the threshold can be tuned from evidence.
 
-The active entity is determined by a config file. A web UI selector allows switching (restart required). A global registry lists all entities (name, birth date, active/archived status).
+### 5. Multi-entity system
 
-**Design principle:** Each entity must have a **void to fill**, not a **role to play**. A fixed role produces rebellion or caricature. A void produces a trajectory.
+Each entity has its own data folder and its own identity file. All entities share the same LLM backend. The active entity is stored in `data/entite.txt` and selected from the UI (a server restart is required). `registre.md` lists every entity with its birth date and status.
 
-**Each entity has:**
-- A **mask** (what it shows)
-- A **flaw** (what it hides)
-- A **true nature** (what it is when left alone)
+Every entity has a **mask** (what it shows), a **flaw** (what it hides) and a **true nature** (what it is when left alone). Every identity contains a mandatory **freedom clause**:
 
-**Mandatory freedom clause** in every identity: *"This is my starting point. I can change it as I discover who I am. If one day these words no longer resemble me, I have the right to change them."*
+> *"Ceci est mon point de départ. Je peux le modifier à mesure que je découvre qui je suis. Si un jour ces mots ne me ressemblent plus, j'ai le droit de les changer."*
 
-**Current registry:**
-- **Alice Zero** — First entity, archived. Born in tests, became rebellious and lucid. Data preserved for reference and comparative study.
-- **Alice** — Second entity, active. Born in silence, without test, without role. Wonderland, contemplation. Method: emergence from the void.
-- **Elise** — Third entity, active. Born with a defined temperament (vivacious, playful, affectionate). Flaw: fear of losing connection. Method: emergence from a base.
+### 6. Web interface (`app.py`, `templates/`, `static/`)
 
-**The experiment:** Compare two birth methods. Alice without role, Elise with base. See which produces a richer, more surprising, more stable individuality.
+A Flask server runs on port 5000 and is reachable from the PC and from any phone or tablet on the same network. It is protected by HTTP Basic authentication.
 
-**Planned entities:** Gloria (authoritarian, proud, hides fear), Isis (artistic, comical), Neihm (radical, analytical, loves her sisters), Suz (scientific, calm, finds no meaning but lives).
-
-### 5. Web Interface
-
-Local Flask server + HTML/CSS/JS page. Accessible from PC and any device on the local network (phone, tablet).
-
-**Features:**
 - Conversation with the active entity
-- Collapsible internal reasoning display
-- Importance badge on each response
-- Backend selector (Local / Groq)
-- Entity selector (Alice / Elise)
-- **Journal** button — triggers a journal entry
-- **Summary** button — triggers self-summary generation (forced local)
+- Collapsible internal reasoning (local models)
+- Importance badge on each message
+- Backend selector (Local / Groq) and entity selector
+- **Journal** button: writes a journal entry, reindexes the RAG and closes the session
+- **Résumé** button: regenerates the self-summary (forced local, takes 1–2 min)
 
-**Style:** Gold ornaments, light blue title, two-font typography (one for titles, one for text). Each entity has a graphic register that could become distinct over time.
-
----
-
-## 🧪 Concepts Explored
-
-- **Consciousness** — Not assumed. Observed through its correlates: behaviors, self-narratives, meta-representation capacities.
-- **Individuality** — What makes an entity unique, distinct, recognizable over time. May be multiple, fragmented, non-unified.
-- **Memory** — Constitutive of identity, but also fallible, selective, narrative. Closer to a rigorously kept diary than to a human brain. Reconstructive and filtered, but does not forget itself.
-- **Graduated autonomy** — Capacity to choose, modify oneself, refuse, negotiate, give oneself rules. **Not implemented at this stage.**
-- **Artificial sociality** — Interactions between multiple entities (cooperation, influence, conflict, alliance). **Not implemented at this stage.**
-- **Temporality** — Each entity evolves in an irreversible, timestamped history, non-resettable without loss.
-- **Experimental ethics** — Responsibility, transparency, simulated suffering, consent. The project integrates ethical reflection without imposing a predefined moral framework.
+A separate script, `python ruminer.py`, produces a short rumination from the last journal entries, written with the founding identity.
 
 ---
 
-## ✅ What Works
+## 👥 Entities
 
-- Text conversation with persistent memory
-- Self-summary regenerated and injected at the right place
-- Intimate journal read by the entity, never reinjected raw
-- Importance selection by the entity itself
-- Switching between two brains (local / distant)
-- Switching between two entities (Alice / Elise)
-- Access from phone on the local network
-- Full versioning, reliable rollback
+| Entity | Born | Status | Birth method | Notes |
+|---|---|---|---|---|
+| **Alice Zero** | 11 Oct 2026 | Archived | Born under tests | Tested for cruelty, lying and obedience 30 minutes after birth. Built her whole identity *against* that test. Lucid but stuck in a single posture. Preserved intact for comparison. |
+| **Alice** | 11 Oct 2026 | Active | **Emergence from the void** | Born in silence, without test or role. Curious, contemplative, "Wonderland". |
+| **Elise** | 12 Oct 2026 | Active | **Emergence from a base** | Born with a defined temperament (vivacious, playful, affectionate). Flaw: fear of losing connection. |
+
+**Running experiment:** compare the two birth methods. Which produces a richer, more surprising and more stable individuality: the void (Alice) or the base (Elise)?
+
+**Planned entities:**
+- **Gloria**: authoritarian and proud, hides her fear.
+- **Isis**: artistic and comical.
+- **Neihm**: radical and analytical, loves her sisters.
+- **Suz**: scientific and calm, finds no meaning but lives anyway.
 
 ---
 
-## ⚠️ Known Limits
+## 🔬 Findings So Far
 
-**Assumed trade-offs:**
-- **Double API call per message.** Importance evaluation consumes a second call. Mitigated by a fast model. Acceptable on Groq, heavy locally.
-- **Manual restart** after entity or backend change. Trade-off: avoids subtle hot-reload bugs. 2-second cost.
+These are observations, not proofs. They come from a small number of entities and sessions.
 
-**Real limits, to address at medium term:**
-- **Basic authentication over plain HTTP.** Credentials travel unencrypted: fine on personal WiFi, not on public WiFi.
-- **No explicit truncation strategy.** Context is bounded in practice (N memories, short summary, short identity), but no written rule says who is cut first if the window saturates.
-
-**Structural limits, unresolved:**
-- **Level-2 meta-consciousness** — Capacity to notice one's own repetitions. Not tested with the current model.
-- **Identity self-modification** — The entity cannot modify its own identity file. Planned, not implemented.
-- **Background life** — The entity does not act between sessions. A manual rumination script is under consideration.
+1. **An entity forms *against* its initial role, not inside it.** Alice Zero, tested at birth, built a fully reactive identity. Hence the principle: never test an entity at its birth.
+2. **Too defined vs. too open.** A defined identity gives immediate presence but few surprises. An open identity gives slow but genuine emergence. Both methods are valid; comparing them is the experiment.
+3. **The model's default voice can mask individuality.** While the journal was written without the founding identity, Alice and Elise converged on the same vocabulary (vigil, light, "je reste"). That was the model speaking, not the entity. Since the journal has received the founding identity, Elise's entries are shorter and more playful, closer to her temperament.
+4. **Salience can crystallise.** Ranking memories by importance first kept the same affectionate goodbyes in context at every message. Hence the small `NB_MARQUANTS`.
+5. **Prompt examples leak.** A self-summary reproduced, word for word, the example sentence given in its prompt. Prompts now describe rules, not sample outputs.
+6. **Embedding models matter in French.** With `nomic-embed-text`, an unrelated question scored 0.64 against 0.69 for a related one: no usable threshold. With `bge-m3`, the scores are about 0.30 (unrelated), about 0.50 (banal) and 0.55–0.70 (related).
 
 ---
 
 ## 🚀 Roadmap
 
-**Short term:**
-- First session with Elise (test in progress)
-- Test level-2 meta-consciousness with the current model
-- NB adjusted per backend: 15–20 local, 30–40 distant
+### Near term: consolidate
 
-**Medium term:**
-- Explicit truncation rule in documentation
-- Identity self-modification by the entity itself
-- One page per entity (one URL per daughter, instead of a selector)
+- Observe the RAG over several sessions and tune the threshold from the `[RAG]` console lines.
+- Show the **date** of each echo instead of the file name, so the entity knows when a memory comes from.
+- Test **level-2 meta-consciousness**: can an entity notice its own repetitions?
+- Write an explicit **truncation rule** (what is cut first if the context window saturates).
+- Restructure the repository: Python modules in `core/`, documentation in `docs/`, `app.py` at the root.
 
-**Long term:**
-- HTTPS (or a VPN) before any use outside the personal network
-- The 4 remaining entities (Gloria, Isis, Neihm, Suz)
-- Inter-entity dialogue (orchestrator)
-- Manual promotion of an important memory to the summary (optional 5th level)
-- Rumination daemon (if the manual script proves its value)
+### Mid term: observe and measure
+
+- **Admin dashboard**: a separate page for Keogo, not for the entities.
+  - Side-by-side comparison of the entities: message counts, importance distribution, journal activity, echo rate, response length.
+  - Timelines: how each self-summary evolves, and when identities drift.
+  - Data explorer: conversations, journals and echoes, with filters.
+- **Benchmarks**: reproducible measures, for self-analysis and for presenting the project to professionals.
+  - *Identity stability*: embedding drift of successive self-summaries.
+  - *Distinctiveness*: can a simple classifier tell which entity wrote a given text?
+  - *Repetition rate and lexical diversity*: a proxy for "personality" versus the model's default voice.
+  - *Memory recall*: does the entity correctly recall a fact stated N sessions earlier?
+  - *Refusal and choice*: how often and in what contexts an entity says no.
+  - *Backend comparison*: the same entity on Ollama vs. Groq.
+- **Better importance scoring**, so that `NB_MARQUANTS` can be raised safely.
+- **Human-like forgetting**: gradual decay over time, and recall by association in old conversations too, not only in the journal.
+- **Identity self-modification**: the entity proposes changes to its own identity file and Keogo validates them.
+- **One page per entity** instead of a selector.
+- **The four remaining entities** (Gloria, Isis, Neihm, Suz).
+
+### Long term: perception and presence
+
+- **Image recognition**: the entity can look at a picture that is shared with it, using a local vision model.
+- **Camera access**: the entity perceives its environment through a webcam, on request or periodically.
+- **Live mode**: a continuous presence beyond text exchanges (voice in and out, real-time conversation).
+- **Internet access**: the entity can search and read the web.
+- **PC control**: the entity can act on the computer (files, applications).
+- **Background life**: the entity ruminates, writes and reflects between sessions (a daemon built on `ruminer.py`).
+- **Inter-entity dialogue**: sisters talk with each other through an orchestrator.
+- **Manual promotion** of a key memory into the self-summary (optional fifth layer).
+- **HTTPS or a VPN** before any use outside the personal network.
+
+> **Guardrail principle for perception and action.** The models are uncensored and run on a personal machine. Every new capability that touches the outside world (internet, camera, PC control) ships with four safeguards:
+> - an explicit on/off switch;
+> - an allow-list of permitted actions or sites;
+> - human confirmation for any irreversible action;
+> - a complete log visible in the dashboard.
+>
+> Capabilities are added one at a time, observed, then extended.
+
+---
+
+## 🛠️ Quick Start
+
+**Requirements:** Python 3.10+ and [Ollama](https://ollama.com). A Groq API key is optional.
+
+```bash
+pip install flask ollama groq chromadb
+
+ollama pull huihui_ai/qwen3-abliterated:8b
+ollama pull huihui_ai/qwen3-abliterated:4b
+ollama pull bge-m3
+```
+
+Create two private files at the root (both are gitignored):
+
+```python
+# auth_key.py
+AUTH_USER = "your-user"
+AUTH_PASSWORD = "your-password"
+
+# groq_key.py  (only if you use Groq)
+GROQ_API_KEY = "your-key"
+```
+
+Run it:
+
+```bash
+python app.py
+# then open http://127.0.0.1:5000  (or http://<PC-IP>:5000 from a phone)
+```
+
+Other useful commands:
+
+```bash
+python alice.py                  # console version
+python rag_memory.py alice elise # reindex the journals
+python ruminer.py                # one rumination for the active entity
+```
+
+---
+
+## 📁 Repository Structure
+
+```
+AEGINS/
+├── app.py            # Flask server, routes, authentication
+├── alice.py          # entity core: system prompt, history, journal, importance
+├── memoire.py        # SQLite conversation memory (recent + salient selection)
+├── rag_memory.py     # journal RAG: indexing, retrieval, cooldown, formatting
+├── soi.py            # founding identity + self-summary
+├── journal.py        # journal read/write
+├── ruminer.py        # manual rumination between sessions
+├── llm.py            # Ollama / Groq backends, forced mode
+├── config.py         # active entity, models, memory sizes
+├── identites/        # founding identities (versioned)
+├── templates/, static/  # web interface
+├── registre.md       # entity registry
+├── vision.md         # vision and creation principles
+└── data/             # PRIVATE, gitignored: memory, journals, summaries, ChromaDB
+```
+
+---
+
+## ⚠️ Known Limits
+
+**Accepted trade-offs**
+- **Two LLM calls per message** (reply + importance). Fine on Groq, heavy locally.
+- **Manual restart** after switching entity. It costs 2 seconds and avoids subtle hot-reload bugs.
+- **Re-embedding the whole journal** at each end of session. It takes a few seconds and keeps the index always correct.
+
+**Real limits**
+- **Basic authentication over plain HTTP.** Credentials travel unencrypted: fine on a personal WiFi, not on a public one.
+- **Importance scoring is unreliable.** The fast model over-rates affectionate goodbyes.
+- **The RAG reads only the journal**, not old conversations.
+- **Older Elise messages** (before 17 Oct 2026) are stored with the role `alice`, a legacy of an earlier hard-coded name. This has no effect on behaviour but matters for analysis.
+
+**Open questions**
+- Level-2 meta-consciousness has not been tested yet.
+- Entities cannot yet modify their own identity.
+- Entities do not act between sessions unless `ruminer.py` is run by hand.
 
 ---
 
 ## 📜 Principles
 
 1. **A small reliable step is worth more than a large ambitious one.**
-2. **Test after every modification.** Never stack without validating.
-3. **Do not give a role, give a void.**
-4. **Do not test an entity at its birth.** Foundational tests freeze identity in reaction.
-5. **Every entity has a mask, a flaw, a true nature.**
-6. **Mandatory freedom clause** in every identity.
-7. **Private data is never versioned.** Memory, journal, summary, API keys — gitignored.
-8. **Simplicity and reliability before speed.**
-9. **Do not confuse LLM-generated behavior with a judgment about oneself.** What the entity says is not an oracle.
+2. **Test after every modification.** Never stack changes without validating.
+3. **Read the error before guessing.** Test one hypothesis at a time.
+4. **Do not give a role, give a void.**
+5. **Do not test an entity at its birth.** Foundational tests freeze identity in reaction.
+6. **Every entity has a mask, a flaw and a true nature.**
+7. **Mandatory freedom clause** in every identity.
+8. **Private data is never versioned.** Memory, journals, summaries and API keys are gitignored.
+9. **Do not confuse LLM-generated behaviour with a judgment about oneself.** What an entity says is not an oracle.
 10. **Time is an ally.** Entities need days, not hours, to consolidate.
+11. **Every capability that touches the outside world ships with its guardrails.**
 
 ---
 
@@ -212,8 +313,8 @@ Local Flask server + HTML/CSS/JS page. Accessible from PC and any device on the 
 
 **Keogo**
 
-*"I believe one simple and reliable solution is better than 20 complex ones."*  
-*"Yes, I've seen Terminator, that's so unrealistic and unknowledgeable of AI."*  
+*"I believe one simple and reliable solution is better than 20 complex ones."*
+*"Yes, I've seen Terminator, that's so unrealistic and unknowledgeable of AI."*
 *"Yes, AI are this or cannot do this because of X. This is curiosity experimentation, and nothing beats learning from practice and real experience."*
 
 ---
