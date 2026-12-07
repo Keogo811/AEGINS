@@ -1,5 +1,5 @@
 # rag_memory.py — Couche 4 : RAG borné sur le journal intime
-# Arc 13.5 : Formatage pour le prompt (label + limite de mots).
+# Arc 14.1 : collection en distance cosinus.
 
 import os
 import json
@@ -19,7 +19,12 @@ EMBED_MODEL = "nomic-embed-text"
 
 def get_collection(entity_name: str):
     client = chromadb.PersistentClient(path=CHROMA_PATH)
-    return client.get_or_create_collection(name=f"journal_{entity_name}")
+    # Distance cosinus : 1 - distance = vraie similarité (entre -1 et 1).
+    # Par défaut Chroma utilise L2², ce qui rendait le seuil 0.5 inatteignable.
+    return client.get_or_create_collection(
+        name=f"journal_{entity_name}",
+        metadata={"hnsw:space": "cosine"}
+    )
 
 
 def embed(text: str) -> list[float]:
