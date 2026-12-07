@@ -1,5 +1,5 @@
 # rag_memory.py — Couche 4 : RAG borné sur le journal intime
-# Arc 14.1 : collection en distance cosinus.
+# Arc 14.2 : une entrée de journal = un chunk, préfixes nomic, réindexation propre.
 
 import os
 import json
@@ -27,13 +27,27 @@ def get_collection(entity_name: str):
     )
 
 
-def embed(text: str) -> list[float]:
-    response = ollama.embeddings(model=EMBED_MODEL, prompt=text)
+def embed(text: str, prefixe: str = "search_document: ") -> list[float]:
+    # nomic-embed-text attend un préfixe : "search_document: " pour ce qu'on
+    # stocke, "search_query: " pour ce qu'on cherche. Sans lui, les scores
+    # sont moins fiables.
+    response = ollama.embeddings(model=EMBED_MODEL, prompt=prefixe + text)
     return response["embedding"]
 
 
 def chunk_text(text: str) -> list[str]:
-    return [p.strip() for p in text.split("\n\n") if p.strip()]
+    """Une entrée de journal = un chunk.
+    Les séparateurs '---' et la ligne de titre '## date' sont retirés :
+    seul le contenu de l'entrée est vectorisé."""
+    chunks = []
+    for bloc in text.split("\n---\n"):
+        lignes = bloc.strip().splitlines()
+        if lignes and lignes[0].startswith("## "):
+            lignes = lignes[1:]
+        contenu = "\n".join(lignes).strip()
+        if contenu and contenu != "---":
+            chunks.append(contenu)
+    return chunks
 
 
 def index_journal_file(file_path: str, entity_name: str) -> int:
@@ -49,6 +63,13 @@ def index_journal_file(file_path: str, entity_name: str) -> int:
     if not chunks:
         return 0
 
+    # Réindexation complète : on repart d'une collection vide, pour qu'aucun
+    # ancien chunk (ancien découpage, journal modifié à la main) ne traîne.
+    client = chromadb.PersistentClient(path=CHROMA_PATH)
+    try:
+        client.delete_collection(name=f"journal_{entity_name}")
+    except Exception:
+        pass  # la collection n'existait pas encore : normal
     collection = get_collection(entity_name)
     base_id = f"{entity_name}::{os.path.basename(file_path)}"
     ids = [f"{base_id}::{i}" for i in range(len(chunks))]
@@ -98,7 +119,7 @@ def retrieve(query: str, entity_name: str, top_k: int = TOP_K) -> list[dict]:
             return []
 
         excluded_ids = _load_last_echo_ids(entity_name) if EXCLUDE_RECENT_SESSIONS else []
-        query_embedding = embed(query)
+        query_embedding = embed(query, prefixe="search_query: ")
 
         query_kwargs = {
             "query_embeddings": [query_embedding],
@@ -169,3 +190,11 @@ def format_echoes_for_prompt(echoes: list[dict]) -> str:
         return ""
 
     return "".join(lines)
+
+if __name__ == "__main__":
+    # Réindexe le journal des entités données en argument.
+    # Exemple : python rag_memory.py alice elise
+    import sys
+    for nom in sys.argv[1:]:
+        chemin = f"./data/{nom}/journal.md"
+        print(f"{nom} : {index_journal_file(chemin, nom)} entrée(s) indexée(s).")
