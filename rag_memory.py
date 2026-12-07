@@ -9,7 +9,7 @@ import ollama
 # --- Garde-fous ---
 TOP_K = 3
 MAX_WORDS_TOTAL = 150
-SIMILARITY_THRESHOLD = 0.45  # bge-m3 : lié ≈ 0.54–0.57, sans rapport ≈ 0.27–0.30
+SIMILARITY_THRESHOLD = 0.55  # bge-m3 : sans rapport ≈ 0.3, banal ≈ 0.5, lié ≈ 0.55–0.7. Seules les associations fortes passent.
 EXCLUDE_RECENT_SESSIONS = 1
 ECHO_LABEL = "### Échos du journal — fragments passés, pas vérité actuelle"
 
