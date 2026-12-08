@@ -1,5 +1,5 @@
 # rag_memory.py — Couche 4 : RAG borné sur le journal intime
-# Arc 14.6 : modèle d'embedding multilingue (bge-m3).
+# Arc 20.1 : la date de l'entrée est affichée dans chaque écho.
 
 import os
 import json
@@ -39,19 +39,25 @@ def embed(text: str, prefixe: str = "search_document: ") -> list[float]:
     return response["embedding"]
 
 
-def chunk_text(text: str) -> list[str]:
-    """Une entrée de journal = un chunk.
-    Les séparateurs '---' et la ligne de titre '## date' sont retirés :
-    seul le contenu de l'entrée est vectorisé."""
-    chunks = []
+def decouper_entrees(text: str) -> list[tuple[str, str]]:
+    """Une entrée de journal = un chunk. Retourne [(date, contenu), ...].
+    La date est lue dans le titre '## 2026-10-17 00:13' (jour seulement).
+    Les séparateurs '---' et la ligne de titre ne sont pas vectorisés."""
+    entrees = []
     for bloc in text.split("\n---\n"):
         lignes = bloc.strip().splitlines()
+        date = ""
         if lignes and lignes[0].startswith("## "):
+            date = lignes[0][3:].split()[0] if lignes[0][3:].split() else ""
             lignes = lignes[1:]
         contenu = "\n".join(lignes).strip()
         if contenu and contenu != "---":
-            chunks.append(contenu)
-    return chunks
+            entrees.append((date, contenu))
+    return entrees
+
+
+def chunk_text(text: str) -> list[str]:
+    return [contenu for _, contenu in decouper_entrees(text)]
 
 
 def index_journal_file(file_path: str, entity_name: str) -> int:
@@ -63,9 +69,10 @@ def index_journal_file(file_path: str, entity_name: str) -> int:
     if not text:
         return 0
 
-    chunks = chunk_text(text)
-    if not chunks:
+    entrees = decouper_entrees(text)
+    if not entrees:
         return 0
+    chunks = [contenu for _, contenu in entrees]
 
     # Réindexation complète : on repart d'une collection vide, pour qu'aucun
     # ancien chunk (ancien découpage, journal modifié à la main) ne traîne.
@@ -82,7 +89,7 @@ def index_journal_file(file_path: str, entity_name: str) -> int:
     embeddings = [embed(c) for c in chunks]
     
     metadatas = [
-        {"source": file_path, "entity": entity_name, "chunk": i}
+        {"source": file_path, "entity": entity_name, "chunk": i, "date": entrees[i][0]}
         for i in range(len(chunks))
     ]
 
@@ -167,9 +174,11 @@ def retrieve(query: str, entity_name: str, top_k: int = TOP_K) -> list[dict]:
             similarity = 1.0 - results["distances"][0][i]
             scores_vus.append(round(similarity, 2))
             if len(echoes) < top_k and similarity >= SIMILARITY_THRESHOLD:
+                meta = results["metadatas"][0][i]
                 echoes.append({
                     "text": results["documents"][0][i],
-                    "source": results["metadatas"][0][i]["source"],
+                    "source": meta["source"],
+                    "date": meta.get("date", ""),
                     "score": round(similarity, 3),
                 })
                 _echos_session.add(id_chunk)
@@ -207,7 +216,10 @@ def format_echoes_for_prompt(echoes: list[dict]) -> str:
             texte = " ".join(words) + " …"
         else:
             texte = " ".join(words)
-        lines.append(f"- [{os.path.basename(e['source'])}] {texte}\n")
+        # La date dit à l'entité de quand date le souvenir.
+        # (Index ancien sans date : on retombe sur le nom du fichier.)
+        etiquette = e.get("date") or os.path.basename(e["source"])
+        lines.append(f"- [{etiquette}] {texte}\n")
         word_count += len(words)
 
     if len(lines) == 1:

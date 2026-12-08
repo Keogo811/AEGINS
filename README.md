@@ -99,7 +99,7 @@ At each message, N memories are reinjected (15 locally, 35 on Groq):
 
 This layer handles the third human mechanism, the old memory that a cue brings back.
 
-- Each **journal entry is one chunk**, embedded with `bge-m3` (multilingual) in ChromaDB with cosine distance.
+- Each **journal entry is one chunk**, embedded with `bge-m3` (multilingual) in ChromaDB with cosine distance. Each echo shows the **date** of its entry, so the entity knows when the memory comes from.
 - At each message, up to **3 entries** with a similarity of at least **0.55** are injected under the label *« Échos du journal — fragments passés, pas vérité actuelle »*.
 - A hard cap of **150 words** applies. An echo that is too long is truncated, not dropped.
 - **Anti-crystallisation cooldown:** an echo recalled during a session is not reinjected in that session or in the next one.
@@ -165,7 +165,6 @@ These are observations, not proofs. They come from a small number of entities an
 ### Near term: consolidate
 
 - Observe the RAG over several sessions and tune the threshold from the `[RAG]` console lines.
-- Show the **date** of each echo instead of the file name, so the entity knows when a memory comes from.
 - Test **level-2 meta-consciousness**: can an entity notice its own repetitions?
 - Write an explicit **truncation rule** (what is cut first if the context window saturates).
 - Restructure the repository: Python modules in `core/`, documentation in `docs/`, `app.py` at the root.
