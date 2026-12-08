@@ -28,10 +28,11 @@ import json
 import math
 import sqlite3
 from collections import Counter
+
+import config
 from datetime import datetime
 
-_RACINE = os.path.dirname(os.path.abspath(__file__))
-DOSSIER_DATA = os.path.join(_RACINE, "data")
+DOSSIER_DATA = config.DOSSIER_DATA
 DOSSIER_RESULTATS = os.path.join(DOSSIER_DATA, "benchmarks")
 DOSSIERS_IGNORES = {"chroma_db", "benchmarks"}
 

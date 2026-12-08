@@ -8,10 +8,12 @@
 # "elise"      -> data/elise/       + identites/elise.md
 import os as _os
 
-_CHEMIN_ENTITE = _os.path.join(
-    _os.path.dirname(_os.path.abspath(__file__)),
-    "data", "entite.txt"
-)
+# Chemins du projet : point de vérité unique, utilisé par tous les modules.
+RACINE = _os.path.dirname(_os.path.abspath(__file__))
+DOSSIER_DATA = _os.path.join(RACINE, "data")
+DOSSIER_IDENTITES = _os.path.join(RACINE, "identites")
+
+_CHEMIN_ENTITE = _os.path.join(DOSSIER_DATA, "entite.txt")
 
 def _lire_entite():
     if _os.path.exists(_CHEMIN_ENTITE):

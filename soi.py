@@ -3,15 +3,9 @@ import config
 import journal
 import llm
 
-DOSSIER_DATA = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "data", config.ENTITE
-)
+DOSSIER_DATA = os.path.join(config.DOSSIER_DATA, config.ENTITE)
 CHEMIN_RESUME = os.path.join(DOSSIER_DATA, "resume.md")
-CHEMIN_IDENTITE = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "identites", f"{config.ENTITE}.md"
-)
+CHEMIN_IDENTITE = os.path.join(config.DOSSIER_IDENTITES, f"{config.ENTITE}.md")
 
 PROMPT_RESUME = (
     "Voici des extraits de ton journal des derniers jours. "

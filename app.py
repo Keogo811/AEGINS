@@ -92,10 +92,7 @@ def basculer_entite():
     nom = (data.get("entite") or "").strip().lower()
     if not nom or not nom.isidentifier():
         return jsonify({"ok": False, "erreur": "nom invalide"}), 400
-    chemin = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)),
-        "data", "entite.txt"
-    )
+    chemin = os.path.join(config.DOSSIER_DATA, "entite.txt")
     try:
         with open(chemin, "w", encoding="utf-8") as f:
             f.write(nom)

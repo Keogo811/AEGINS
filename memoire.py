@@ -4,10 +4,7 @@ from datetime import datetime
 
 import config
 
-DOSSIER_DATA = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "data", config.ENTITE
-)
+DOSSIER_DATA = os.path.join(config.DOSSIER_DATA, config.ENTITE)
 CHEMIN_DB = os.path.join(DOSSIER_DATA, "memoire.db")
 
 def initialiser():

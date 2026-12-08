@@ -9,9 +9,10 @@ import json
 import sqlite3
 from collections import Counter
 
-_RACINE = os.path.dirname(os.path.abspath(__file__))
-DOSSIER_DATA = os.path.join(_RACINE, "data")
-CHEMIN_REGISTRE = os.path.join(_RACINE, "registre.md")
+import config
+
+DOSSIER_DATA = config.DOSSIER_DATA
+CHEMIN_REGISTRE = os.path.join(config.RACINE, "registre.md")
 DOSSIERS_IGNORES = {"chroma_db"}
 NB_JOURS_ACTIVITE = 30  # jours d'activité affichés dans l'histogramme
 
