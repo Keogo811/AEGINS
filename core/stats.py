@@ -168,8 +168,8 @@ def collecter(entite_active=None):
     return resultat
 
 
-if __name__ == "__main__":
-    # Vérification rapide en console : python stats.py
+def afficher():
+    """Vérification rapide en console."""
     for e in collecter():
         m, j = e["memoire"], e["journal"]
         print(f"{e['nom']:<12} {e['statut']:<9} messages={m['total']:<5} "

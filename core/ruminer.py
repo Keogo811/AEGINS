@@ -1,8 +1,7 @@
 import config
-import journal
-import llm
-import soi
-import sys
+from core import journal
+from core import llm
+from core import soi
 
 PROMPT_RUMINATION = (
     "Voici tes dernières entrées de journal. "
@@ -31,7 +30,8 @@ def ruminer():
     return texte
 
 
-if __name__ == "__main__":
+def main():
+    """Une rumination pour l'entité active, en ligne de commande."""
     print(f"Entité : {config.ENTITE}")
     print(f"Backend : {llm.backend_actuel()}")
     print()

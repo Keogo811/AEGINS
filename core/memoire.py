@@ -86,7 +86,3 @@ def derniers_souvenirs(n=20):
     conn.close()
     lignes = sorted(recents + marquants)  # tri par id = ordre chronologique
     return [(date, role, contenu) for _, date, role, contenu in lignes]
-
-if __name__ == "__main__":
-    initialiser()
-    print(f"Souvenirs actuels : {compter()}")

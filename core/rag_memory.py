@@ -227,10 +227,8 @@ def format_echoes_for_prompt(echoes: list[dict]) -> str:
 
     return "".join(lines)
 
-if __name__ == "__main__":
-    # Réindexe le journal des entités données en argument.
-    # Exemple : python rag_memory.py alice elise
-    import sys
-    for nom in sys.argv[1:]:
+def reindexer(noms):
+    """Réindexe le journal des entités données. Ex. : reindexer(['alice', 'elise'])"""
+    for nom in noms:
         chemin = os.path.join(config.DOSSIER_DATA, nom, "journal.md")
         print(f"{nom} : {index_journal_file(chemin, nom)} entrée(s) indexée(s).")

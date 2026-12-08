@@ -1,7 +1,7 @@
 import os
 import config
-import journal
-import llm
+from core import journal
+from core import llm
 
 DOSSIER_DATA = os.path.join(config.DOSSIER_DATA, config.ENTITE)
 CHEMIN_RESUME = os.path.join(DOSSIER_DATA, "resume.md")

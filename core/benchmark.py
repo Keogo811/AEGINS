@@ -17,13 +17,12 @@
 # Deux corpus (journal, réponses) x deux variantes (tous les mots, style seul).
 #
 # Usage :
-#   python benchmark.py               -> toutes les entités
-#   python benchmark.py alice elise   -> seulement celles-là
+#   python aegins.py benchmark              -> toutes les entités
+#   python aegins.py benchmark alice elise  -> seulement celles-là
 # Les résultats sont aussi enregistrés dans data/benchmarks/ (privé).
 
 import os
 import re
-import sys
 import json
 import math
 import sqlite3
@@ -282,7 +281,7 @@ def _afficher(resultat):
         print()
 
 
-if __name__ == "__main__":
-    resultat, fichier = lancer(sys.argv[1:] or None)
+def main(entites=None):
+    resultat, fichier = lancer(entites or None)
     _afficher(resultat)
     print(f"Résultats enregistrés : data/benchmarks/{fichier}")
