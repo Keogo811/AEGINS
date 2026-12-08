@@ -1,10 +1,7 @@
 import os
 import config
 
-CHEMIN_BACKEND = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "data", "backend.txt"
-)
+CHEMIN_BACKEND = os.path.join(config.DOSSIER_DATA, "backend.txt")
 
 
 def backend_actuel():

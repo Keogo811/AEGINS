@@ -1,7 +1,7 @@
 # Entités d'AEGINS
 
-Registre des entités du projet. Chaque entité le lit au démarrage
-pour savoir qui existe à ses côtés.
+Registre des entités du projet. Lu par le tableau de bord (/admin)
+pour afficher le nom, la naissance et le statut de chaque entité.
 
 | Nom | Naissance | Statut | Dossier |
 |---|---|---|---|

@@ -5,6 +5,7 @@ import os
 import json
 import chromadb
 import ollama
+import config
 
 # --- Garde-fous ---
 TOP_K = 3
@@ -13,8 +14,7 @@ SIMILARITY_THRESHOLD = 0.55  # bge-m3 : sans rapport ≈ 0.3, banal ≈ 0.5, li�
 EXCLUDE_RECENT_SESSIONS = 1
 ECHO_LABEL = "### Échos du journal — fragments passés, pas vérité actuelle"
 
-_RACINE = os.path.dirname(os.path.abspath(__file__))
-CHROMA_PATH = os.path.join(_RACINE, "data", "chroma_db")
+CHROMA_PATH = os.path.join(config.DOSSIER_DATA, "chroma_db")
 # Modèle multilingue : nomic-embed-text (surtout anglais) donnait ~0.64 à une
 # question sans rapport contre ~0.69 à une question liée, sur un journal français.
 EMBED_MODEL = "bge-m3"
@@ -113,7 +113,7 @@ _echos_session = set()
 
 
 def _get_last_echoes_path(entity_name: str) -> str:
-    return os.path.join(_RACINE, "data", entity_name, "last_echoes.json")
+    return os.path.join(config.DOSSIER_DATA, entity_name, "last_echoes.json")
 
 
 def _load_last_echo_ids(entity_name: str) -> list[str]:
@@ -227,10 +227,8 @@ def format_echoes_for_prompt(echoes: list[dict]) -> str:
 
     return "".join(lines)
 
-if __name__ == "__main__":
-    # Réindexe le journal des entités données en argument.
-    # Exemple : python rag_memory.py alice elise
-    import sys
-    for nom in sys.argv[1:]:
-        chemin = os.path.join(_RACINE, "data", nom, "journal.md")
+def reindexer(noms):
+    """Réindexe le journal des entités données. Ex. : reindexer(['alice', 'elise'])"""
+    for nom in noms:
+        chemin = os.path.join(config.DOSSIER_DATA, nom, "journal.md")
         print(f"{nom} : {index_journal_file(chemin, nom)} entrée(s) indexée(s).")

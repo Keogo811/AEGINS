@@ -3,10 +3,7 @@ from datetime import datetime
 
 import config
 
-DOSSIER_DATA = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "data", config.ENTITE
-)
+DOSSIER_DATA = os.path.join(config.DOSSIER_DATA, config.ENTITE)
 CHEMIN_JOURNAL = os.path.join(DOSSIER_DATA, "journal.md")
 # Id du dernier souvenir déjà raconté dans le journal (anti-doublon).
 CHEMIN_DERNIER_RACONTE = os.path.join(DOSSIER_DATA, "dernier_journal.txt")

@@ -4,10 +4,7 @@ from datetime import datetime
 
 import config
 
-DOSSIER_DATA = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "data", config.ENTITE
-)
+DOSSIER_DATA = os.path.join(config.DOSSIER_DATA, config.ENTITE)
 CHEMIN_DB = os.path.join(DOSSIER_DATA, "memoire.db")
 
 def initialiser():
@@ -89,7 +86,3 @@ def derniers_souvenirs(n=20):
     conn.close()
     lignes = sorted(recents + marquants)  # tri par id = ordre chronologique
     return [(date, role, contenu) for _, date, role, contenu in lignes]
-
-if __name__ == "__main__":
-    initialiser()
-    print(f"Souvenirs actuels : {compter()}")

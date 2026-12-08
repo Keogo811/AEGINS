@@ -17,21 +17,21 @@
 # Deux corpus (journal, réponses) x deux variantes (tous les mots, style seul).
 #
 # Usage :
-#   python benchmark.py               -> toutes les entités
-#   python benchmark.py alice elise   -> seulement celles-là
+#   python aegins.py benchmark              -> toutes les entités
+#   python aegins.py benchmark alice elise  -> seulement celles-là
 # Les résultats sont aussi enregistrés dans data/benchmarks/ (privé).
 
 import os
 import re
-import sys
 import json
 import math
 import sqlite3
 from collections import Counter
+
+import config
 from datetime import datetime
 
-_RACINE = os.path.dirname(os.path.abspath(__file__))
-DOSSIER_DATA = os.path.join(_RACINE, "data")
+DOSSIER_DATA = config.DOSSIER_DATA
 DOSSIER_RESULTATS = os.path.join(DOSSIER_DATA, "benchmarks")
 DOSSIERS_IGNORES = {"chroma_db", "benchmarks"}
 
@@ -281,7 +281,7 @@ def _afficher(resultat):
         print()
 
 
-if __name__ == "__main__":
-    resultat, fichier = lancer(sys.argv[1:] or None)
+def main(entites=None):
+    resultat, fichier = lancer(entites or None)
     _afficher(resultat)
     print(f"Résultats enregistrés : data/benchmarks/{fichier}")

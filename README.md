@@ -38,7 +38,7 @@ The project does not assume consciousness. It observes its correlates instead: s
 
 ```mermaid
 flowchart LR
-    U[Keogo<br/>web UI / phone] -->|message| A[alice.py<br/>entity core]
+    U[Keogo<br/>web UI / phone] -->|message| A[core/entite.py<br/>entity core]
     A --> P[System prompt]
     I[(Founding identity<br/>identites/*.md)] --> P
     S[(Self-summary<br/>resume.md)] --> P
@@ -52,7 +52,7 @@ flowchart LR
     J -->|Summary button| S
 ```
 
-### 1. Interchangeable language engine (`llm.py`)
+### 1. Interchangeable language engine (`core/llm.py`)
 
 Two backends can be switched from the web UI. The choice persists in `data/backend.txt`.
 
@@ -83,7 +83,7 @@ Model names live in `config.py` and are never hard-coded elsewhere. Free API cat
 
 **Breaking the crystallisation loop.** The journal is written with the founding identity but **never with the self-summary**. The summary is derived from the journal, so feeding it back would close a loop (summary → journal → summary) and freeze the entity. The identity changes only by hand, so it creates no loop.
 
-### 3. Conversation memory (`memoire.py`)
+### 3. Conversation memory (`core/memoire.py`)
 
 Every message is stored with a timestamp, a role, its content and an **importance level** (1 = banal, 2 = notable, 3 = strong moment). A separate call to the fast model assigns the level.
 
@@ -95,7 +95,7 @@ At each message, N memories are reinjected (15 locally, 35 on Groq):
 
 `NB_MARQUANTS` is deliberately small. The fast model tends to rate tender goodbyes as "strong moments", and re-reading the same moments at every message crystallises an entity. Setting it to `0` gives pure recency.
 
-### 4. Journal RAG: recall by association (`rag_memory.py`)
+### 4. Journal RAG: recall by association (`core/rag_memory.py`)
 
 This layer handles the third human mechanism, the old memory that a cue brings back.
 
@@ -103,12 +103,12 @@ This layer handles the third human mechanism, the old memory that a cue brings b
 - At each message, up to **3 entries** with a similarity of at least **0.55** are injected under the label *« Échos du journal — fragments passés, pas vérité actuelle »*.
 - A hard cap of **150 words** applies. An echo that is too long is truncated, not dropped.
 - **Anti-crystallisation cooldown:** an echo recalled during a session is not reinjected in that session or in the next one.
-- The journal is **reindexed at every end of session**. Manual reindex: `python rag_memory.py alice elise`.
+- The journal is **reindexed at every end of session**. Manual reindex: `python aegins.py reindex alice elise`.
 - The console always prints the best scores (`[RAG] n écho(s) | meilleurs scores : [...]`) so the threshold can be tuned from evidence.
 
 ### 5. Multi-entity system
 
-Each entity has its own data folder and its own identity file. All entities share the same LLM backend. The active entity is stored in `data/entite.txt` and selected from the UI (a server restart is required). `registre.md` lists every entity with its birth date and status.
+Each entity has its own data folder and its own identity file. All entities share the same LLM backend. The active entity is stored in `data/entite.txt` and selected from the UI (a server restart is required). `docs/registre.md` lists every entity with its birth date and status.
 
 Every entity has a **mask** (what it shows), a **flaw** (what it hides) and a **true nature** (what it is when left alone). Every identity contains a mandatory **freedom clause**:
 
@@ -126,7 +126,7 @@ A Flask server runs on port 5000 and is reachable from the PC and from any phone
 - **Résumé** button: regenerates the self-summary (forced local, takes 1–2 min)
 - **Admin dashboard** (`/admin`, read-only): all entities side by side — messages, active days, importance distribution, reply length, journal and rumination counts, activity per day, current self-summary
 
-A separate script, `python ruminer.py`, produces a short rumination from the last journal entries, written with the founding identity.
+The command `python aegins.py ruminer` produces a short rumination from the last journal entries, written with the founding identity.
 
 ---
 
@@ -168,8 +168,7 @@ These are observations, not proofs. They come from a small number of entities an
 
 - Observe the RAG over several sessions and tune the threshold from the `[RAG]` console lines.
 - Test **level-2 meta-consciousness**: can an entity notice its own repetitions?
-- Write an explicit **truncation rule** (what is cut first if the context window saturates).
-- Restructure the repository: Python modules in `core/`, documentation in `docs/`, `app.py` at the root.
+- Implement the **truncation rule** already written in `docs/vision.md` (what is cut first if the context window saturates).
 
 ### Mid term: observe and measure
 
@@ -179,7 +178,7 @@ These are observations, not proofs. They come from a small number of entities an
   - Data explorer: conversations, journals and echoes, with filters.
 - **Benchmarks**: reproducible measures, for self-analysis and for presenting the project to professionals.
   - *Identity stability*: embedding drift of successive self-summaries.
-  - *Distinctiveness* — **done** (`python benchmark.py`, results shown in `/admin`): can a simple classifier tell which entity wrote a given text?
+  - *Distinctiveness* — **done** (`python aegins.py benchmark`, results shown in `/admin`): can a simple classifier tell which entity wrote a given text?
   - *Repetition rate and lexical diversity*: a proxy for "personality" versus the model's default voice.
   - *Memory recall*: does the entity correctly recall a fact stated N sessions earlier?
   - *Refusal and choice*: how often and in what contexts an entity says no.
@@ -197,7 +196,7 @@ These are observations, not proofs. They come from a small number of entities an
 - **Live mode**: a continuous presence beyond text exchanges (voice in and out, real-time conversation).
 - **Internet access**: the entity can search and read the web.
 - **PC control**: the entity can act on the computer (files, applications).
-- **Background life**: the entity ruminates, writes and reflects between sessions (a daemon built on `ruminer.py`).
+- **Background life**: the entity ruminates, writes and reflects between sessions (a daemon built on `core/ruminer.py`).
 - **Inter-entity dialogue**: sisters talk with each other through an orchestrator.
 - **Manual promotion** of a key memory into the self-summary (optional fifth layer).
 - **HTTPS or a VPN** before any use outside the personal network.
@@ -245,11 +244,11 @@ python app.py
 Other useful commands:
 
 ```bash
-python alice.py                  # console version
-python rag_memory.py alice elise # reindex the journals
-python ruminer.py                # one rumination for the active entity
-python stats.py                  # quick stats of all entities
-python benchmark.py              # distinction benchmark (all entities)
+python aegins.py console                 # console version (active entity)
+python aegins.py reindex alice elise     # reindex the journals (RAG)
+python aegins.py ruminer                 # one rumination for the active entity
+python aegins.py stats                   # quick stats of all entities
+python aegins.py benchmark [alice elise] # distinction benchmark
 ```
 
 ---
@@ -258,22 +257,28 @@ python benchmark.py              # distinction benchmark (all entities)
 
 ```
 AEGINS/
-├── app.py            # Flask server, routes, authentication
-├── alice.py          # entity core: system prompt, history, journal, importance
-├── memoire.py        # SQLite conversation memory (recent + salient selection)
-├── rag_memory.py     # journal RAG: indexing, retrieval, cooldown, formatting
-├── soi.py            # founding identity + self-summary
-├── journal.py        # journal read/write
-├── ruminer.py        # manual rumination between sessions
-├── stats.py         # dashboard data (read-only)
-├── benchmark.py     # distinction benchmark between entities
-├── llm.py            # Ollama / Groq backends, forced mode
-├── config.py         # active entity, models, memory sizes
-├── identites/        # founding identities (versioned)
-├── templates/, static/  # web interface
-├── registre.md       # entity registry
-├── vision.md         # vision and creation principles
-└── data/             # PRIVATE, gitignored: memory, journals, summaries, ChromaDB
+├── app.py              # Flask server (web interface, dashboard), authentication
+├── aegins.py           # command line: console, ruminer, reindex, stats, benchmark
+├── config.py           # settings: models, memory sizes, project paths
+├── core/
+│   ├── entite.py       # entity core: system prompt, history, journal, importance
+│   ├── memoire.py      # SQLite conversation memory (recent + salient selection)
+│   ├── rag_memory.py   # journal RAG: indexing, retrieval, cooldown, formatting
+│   ├── soi.py          # founding identity + self-summary
+│   ├── journal.py      # journal read/write, anti-duplicate marker
+│   ├── ruminer.py      # rumination between sessions
+│   ├── llm.py          # Ollama / Groq backends, forced mode
+│   ├── stats.py        # dashboard data (read-only)
+│   └── benchmark.py    # distinction benchmark between entities
+├── identites/          # founding identities (versioned)
+├── templates/, static/ # web interface and dashboard
+├── docs/
+│   ├── rapport.md      # full project report (French)
+│   ├── vision.md       # vision, creation principles, truncation rule
+│   ├── registre.md     # entity registry (read by the dashboard)
+│   ├── presentation.md # project presentation (French)
+│   └── NOTES.md        # personal notes: running, phone access, Git
+└── data/               # PRIVATE, gitignored: memory, journals, summaries, ChromaDB, benchmarks
 ```
 
 ---
@@ -293,7 +298,7 @@ AEGINS/
 **Open questions**
 - Level-2 meta-consciousness has not been tested yet.
 - Entities cannot yet modify their own identity.
-- Entities do not act between sessions unless `ruminer.py` is run by hand.
+- Entities do not act between sessions unless a rumination is triggered (Journal button with nothing new, or `python aegins.py ruminer`).
 
 ---
 

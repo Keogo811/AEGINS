@@ -1,10 +1,6 @@
 from flask import Flask, render_template, request, jsonify, Response
-import memoire
-import alice
-import llm
 import config
-import stats
-import benchmark
+from core import memoire, entite, llm, stats, benchmark
 
 app = Flask(__name__)
 
@@ -52,11 +48,11 @@ def parler():
     if not msg:
         return jsonify({"erreur": "message vide"}), 400
 
-    historique = alice.construire_historique()
-    texte, pensee = alice.demander_a_alice(msg, historique)
-    texte = alice.nettoyer_emojis(texte)
+    historique = entite.construire_historique()
+    texte, pensee = entite.demander_a_alice(msg, historique)
+    texte = entite.nettoyer_emojis(texte)
 
-    importance = alice.evaluer_importance(msg, texte)
+    importance = entite.evaluer_importance(msg, texte)
     memoire.ajouter("toi", msg, importance)
     memoire.ajouter(config.ENTITE, texte, importance)
 
@@ -69,14 +65,14 @@ def parler():
 
 @app.route("/terminer", methods=["POST"])
 def terminer():
-    ok, message = alice.ecrire_journal_du_jour()
+    ok, message = entite.ecrire_journal_du_jour()
     return jsonify({"ok": ok, "message": message})
 
 @app.route("/resume-manuel", methods=["POST"])
 def resume_manuel():
     try:
         print("[Résumé demandé. Backend forcé : ollama]", flush=True)
-        import soi
+        from core import soi
         texte = soi.resumer_soi()
         if texte:
             return jsonify({"ok": True, "message": "Résumé généré."})
@@ -92,10 +88,7 @@ def basculer_entite():
     nom = (data.get("entite") or "").strip().lower()
     if not nom or not nom.isidentifier():
         return jsonify({"ok": False, "erreur": "nom invalide"}), 400
-    chemin = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)),
-        "data", "entite.txt"
-    )
+    chemin = os.path.join(config.DOSSIER_DATA, "entite.txt")
     try:
         with open(chemin, "w", encoding="utf-8") as f:
             f.write(nom)

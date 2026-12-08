@@ -9,15 +9,16 @@ import json
 import sqlite3
 from collections import Counter
 
-_RACINE = os.path.dirname(os.path.abspath(__file__))
-DOSSIER_DATA = os.path.join(_RACINE, "data")
-CHEMIN_REGISTRE = os.path.join(_RACINE, "registre.md")
+import config
+
+DOSSIER_DATA = config.DOSSIER_DATA
+CHEMIN_REGISTRE = os.path.join(config.RACINE, "docs", "registre.md")
 DOSSIERS_IGNORES = {"chroma_db"}
 NB_JOURS_ACTIVITE = 30  # jours d'activité affichés dans l'histogramme
 
 
 def _lire_registre():
-    """Lit le tableau de registre.md : {dossier: {nom, naissance, statut}}."""
+    """Lit le tableau de docs/registre.md : {dossier: {nom, naissance, statut}}."""
     registre = {}
     if not os.path.exists(CHEMIN_REGISTRE):
         return registre
@@ -167,8 +168,8 @@ def collecter(entite_active=None):
     return resultat
 
 
-if __name__ == "__main__":
-    # Vérification rapide en console : python stats.py
+def afficher():
+    """Vérification rapide en console."""
     for e in collecter():
         m, j = e["memoire"], e["journal"]
         print(f"{e['nom']:<12} {e['statut']:<9} messages={m['total']:<5} "

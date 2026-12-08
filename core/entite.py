@@ -1,12 +1,12 @@
 import os
 import re
-import llm
-import memoire
-import journal
-import soi
+from core import llm
+from core import memoire
+from core import journal
+from core import soi
 import config
-import rag_memory
-import ruminer
+from core import rag_memory
+from core import ruminer
 
 NOM = config.ENTITE.replace("_", " ").title()  # "elise" -> "Elise"
 
@@ -199,14 +199,15 @@ def _reindexer_journal():
         print(f"[RAG] réindexation impossible : {e}", flush=True)
 
 
-if __name__ == "__main__":
+def console():
+    """Conversation en ligne de commande avec l'entité active."""
     memoire.initialiser()
     total = memoire.compter()
     print(f"{NOM} est prête. Elle a {total} souvenirs en mémoire.")
     print(f"Entrées de journal actuelles : {journal.compter_entrees()}.")
     print(f"Backend LLM actif : {llm.backend_actuel()}.")
     if not lire_identite():
-        print("⚠ identite.md est introuvable ou vide.")
+        print(f"⚠ identites/{config.ENTITE}.md est introuvable ou vide.")
     print("Tape 'quit' pour quitter.\n")
 
     while True:
