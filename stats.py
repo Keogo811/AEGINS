@@ -1,0 +1,176 @@
+# stats.py — Données du tableau de bord (palier 2)
+# Lecture seule : ce module ne modifie jamais les données des entités.
+# Il lit directement data/<entité>/, pour toutes les entités à la fois,
+# indépendamment de l'entité active.
+
+import os
+import re
+import json
+import sqlite3
+from collections import Counter
+
+_RACINE = os.path.dirname(os.path.abspath(__file__))
+DOSSIER_DATA = os.path.join(_RACINE, "data")
+CHEMIN_REGISTRE = os.path.join(_RACINE, "registre.md")
+DOSSIERS_IGNORES = {"chroma_db"}
+NB_JOURS_ACTIVITE = 30  # jours d'activité affichés dans l'histogramme
+
+
+def _lire_registre():
+    """Lit le tableau de registre.md : {dossier: {nom, naissance, statut}}."""
+    registre = {}
+    if not os.path.exists(CHEMIN_REGISTRE):
+        return registre
+    with open(CHEMIN_REGISTRE, "r", encoding="utf-8") as f:
+        for ligne in f:
+            cases = [c.strip() for c in ligne.strip().strip("|").split("|")]
+            if len(cases) == 4 and cases[3].startswith("data/"):
+                dossier = cases[3].strip("/").split("/")[-1]
+                registre[dossier] = {
+                    "nom": cases[0], "naissance": cases[1], "statut": cases[2]
+                }
+    return registre
+
+
+def _entites():
+    """Dossiers d'entités présents dans data/."""
+    if not os.path.isdir(DOSSIER_DATA):
+        return []
+    return sorted(
+        d for d in os.listdir(DOSSIER_DATA)
+        if os.path.isdir(os.path.join(DOSSIER_DATA, d)) and d not in DOSSIERS_IGNORES
+    )
+
+
+def _nb_mots(texte):
+    return len(texte.split())
+
+
+def _stats_memoire(chemin_db):
+    """Statistiques de la mémoire conversationnelle (SQLite, lecture seule)."""
+    vide = {
+        "lisible": False, "total": 0, "keogo": 0, "entite": 0,
+        "importance": {1: 0, 2: 0, 3: 0}, "mots_reponse": 0, "mots_keogo": 0,
+        "jours_actifs": 0, "premiere": "—", "derniere": "—", "activite": [],
+    }
+    if not os.path.exists(chemin_db):
+        return vide
+    try:
+        # mode=ro : ouverture en lecture seule, aucune écriture possible.
+        conn = sqlite3.connect(f"file:{chemin_db}?mode=ro", uri=True)
+        lignes = conn.execute(
+            "SELECT date, role, contenu, importance FROM souvenirs ORDER BY id"
+        ).fetchall()
+        conn.close()
+    except sqlite3.Error as e:
+        print(f"[stats] {chemin_db} illisible : {e}", flush=True)
+        return vide
+
+    if not lignes:
+        vide["lisible"] = True
+        return vide
+
+    keogo = [l for l in lignes if l[1] == "toi"]
+    entite = [l for l in lignes if l[1] != "toi"]
+    importance = Counter(l[3] for l in lignes)
+    jours = Counter(l[0][:10] for l in lignes)
+    derniers_jours = sorted(jours.items())[-NB_JOURS_ACTIVITE:]
+    maxi = max(n for _, n in derniers_jours)
+
+    return {
+        "lisible": True,
+        "total": len(lignes),
+        "keogo": len(keogo),
+        "entite": len(entite),
+        "importance": {k: importance.get(k, 0) for k in (1, 2, 3)},
+        "mots_reponse": round(sum(_nb_mots(l[2]) for l in entite) / len(entite)) if entite else 0,
+        "mots_keogo": round(sum(_nb_mots(l[2]) for l in keogo) / len(keogo)) if keogo else 0,
+        "jours_actifs": len(jours),
+        "premiere": lignes[0][0][:10],
+        "derniere": lignes[-1][0][:10],
+        "activite": [
+            {"jour": j, "n": n, "pct": round(100 * n / maxi)} for j, n in derniers_jours
+        ],
+    }
+
+
+def _stats_journal(chemin_journal):
+    """Entrées de journal, ruminations, longueur moyenne, dernière entrée."""
+    resultat = {"entrees": 0, "ruminations": 0, "mots_moyens": 0, "derniere": "—"}
+    if not os.path.exists(chemin_journal):
+        return resultat
+    with open(chemin_journal, "r", encoding="utf-8") as f:
+        texte = f.read()
+    mots = []
+    for bloc in texte.split("\n---\n"):
+        lignes = bloc.strip().splitlines()
+        if not lignes or not lignes[0].startswith("## "):
+            continue
+        titre = lignes[0]
+        contenu = "\n".join(lignes[1:]).strip()
+        if not contenu:
+            continue
+        if "[rumination]" in titre:
+            resultat["ruminations"] += 1
+        else:
+            resultat["entrees"] += 1
+            mots.append(_nb_mots(contenu))
+        date = re.findall(r"\d{4}-\d{2}-\d{2}", titre)
+        if date:
+            resultat["derniere"] = date[0]
+    if mots:
+        resultat["mots_moyens"] = round(sum(mots) / len(mots))
+    return resultat
+
+
+def _lire_texte(chemin):
+    if not os.path.exists(chemin):
+        return ""
+    with open(chemin, "r", encoding="utf-8") as f:
+        return f.read().strip()
+
+
+def _echos_en_pause(dossier):
+    chemin = os.path.join(dossier, "last_echoes.json")
+    if not os.path.exists(chemin):
+        return 0
+    try:
+        with open(chemin, "r", encoding="utf-8") as f:
+            return len(json.load(f).get("excluded_ids", []))
+    except (OSError, ValueError):
+        return 0
+
+
+def collecter(entite_active=None):
+    """Retourne la liste des entités avec leurs statistiques."""
+    registre = _lire_registre()
+    resultat = []
+    for nom_dossier in _entites():
+        dossier = os.path.join(DOSSIER_DATA, nom_dossier)
+        infos = registre.get(nom_dossier, {})
+        memoire = _stats_memoire(os.path.join(dossier, "memoire.db"))
+        total_imp = sum(memoire["importance"].values()) or 1
+        resultat.append({
+            "dossier": nom_dossier,
+            "nom": infos.get("nom", nom_dossier.replace("_", " ").title()),
+            "naissance": infos.get("naissance", "—"),
+            "statut": infos.get("statut", "—"),
+            "active": nom_dossier == entite_active,
+            "memoire": memoire,
+            "importance_pct": {
+                k: round(100 * v / total_imp) for k, v in memoire["importance"].items()
+            },
+            "journal": _stats_journal(os.path.join(dossier, "journal.md")),
+            "resume": _lire_texte(os.path.join(dossier, "resume.md")),
+            "echos_en_pause": _echos_en_pause(dossier),
+        })
+    return resultat
+
+
+if __name__ == "__main__":
+    # Vérification rapide en console : python stats.py
+    for e in collecter():
+        m, j = e["memoire"], e["journal"]
+        print(f"{e['nom']:<12} {e['statut']:<9} messages={m['total']:<5} "
+              f"importance={m['importance']} journal={j['entrees']} "
+              f"ruminations={j['ruminations']} mots/réponse={m['mots_reponse']}")
