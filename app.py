@@ -4,6 +4,7 @@ import alice
 import llm
 import config
 import stats
+import benchmark
 
 app = Flask(__name__)
 
@@ -37,7 +38,11 @@ def accueil():
 @app.route("/admin")
 def admin():
     """Tableau de bord en lecture seule : toutes les entités côte à côte."""
-    return render_template("admin.html", entites=stats.collecter(config.ENTITE))
+    return render_template(
+        "admin.html",
+        entites=stats.collecter(config.ENTITE),
+        bench=benchmark.dernier_resultat(),
+    )
 
 
 @app.route("/parler", methods=["POST"])

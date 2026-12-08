@@ -43,7 +43,12 @@
         .entite-alice { --couleur: var(--alice-bleu); }
         .entite-elise { --couleur: var(--jaune-dore); }
         .entite-alice_zero { --couleur: var(--violet); }
-        .note { color: var(--texte-doux); font-size: 0.9rem; margin-top: 2.5rem; font-style: italic; }
+        .note { color: var(--texte-doux); font-size: 0.9rem; margin-top: 1.2rem; font-style: italic; }
+        .sous-titre-bench { color: var(--texte-doux); font-size: 0.95rem; margin-bottom: 0.8rem; }
+        code { font-family: Consolas, monospace; font-size: 0.85em; color: var(--or-clair); }
+        .score-net { color: var(--jaune-dore-clair); } .score-moyen { color: var(--or); } .score-faible { color: var(--texte-doux); }
+        .mots { font-size: 0.95rem; margin: 0.35rem 0; }
+        .mots strong { color: var(--couleur, var(--or)); font-weight: 500; }
     </style>
 </head>
 <body>
@@ -130,7 +135,47 @@
         {% endfor %}
     </div>
 
-    <p class="note">Palier 2 — tableau de bord v0. Les benchmarks (distinction entre entités, stabilité de l'identité…) viendront au palier 3.</p>
+    <h2>Benchmark de distinction</h2>
+    {% if not bench %}
+        <p class="vide">Aucun benchmark enregistré. Lance <code>python benchmark.py</code> (ou <code>python benchmark.py alice elise</code>), puis recharge la page.</p>
+    {% else %}
+        <p class="sous-titre-bench">Un classifieur simple devine quelle entité a écrit chaque texte, sans l'avoir vu à l'entraînement (leave-one-out). Prénoms masqués. Dernier passage : {{ bench.date[:16]|replace("T", " ") }} · entités : {{ bench.entites|join(", ") }}.</p>
+        <div class="tableau-wrap">
+        <table>
+            <thead>
+                <tr><th>Corpus</th><th>Textes</th><th>Reconnues</th><th>Hasard</th><th>Par entité</th></tr>
+            </thead>
+            <tbody>
+            {% for c in bench.corpus %}
+                <tr>
+                    <td>{{ c.titre }}</td>
+                    <td class="chiffre">{% for e, n in c.effectifs.items() %}{{ e }} {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
+                    {% if c.erreur %}
+                        <td colspan="3" class="vide">{{ c.erreur }}</td>
+                    {% else %}
+                        <td class="chiffre"><strong class="score {% if c.exactitude_equilibree >= c.hasard + 20 %}score-net{% elif c.exactitude_equilibree >= c.hasard + 10 %}score-moyen{% else %}score-faible{% endif %}">{{ c.exactitude_equilibree }} %</strong></td>
+                        <td class="chiffre">{{ c.hasard }} %</td>
+                        <td class="chiffre">{% for e, r in c.reussite_par_entite.items() %}{{ e }} {{ r }} %{% if not loop.last %} · {% endif %}{% endfor %}</td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+
+        <h2>Mots les plus distinctifs</h2>
+        <div class="cartes">
+        {% for c in bench.corpus if not c.erreur %}
+            <div class="carte">
+                <h4>{{ c.titre }}</h4>
+                {% for e, mots in c.mots_distinctifs.items() %}
+                    <p class="mots entite-{{ e }}"><strong>{{ e }}</strong> : {{ mots|join(", ") }}</p>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        </div>
+        <p class="note">Lecture : « Tous les mots » mesure ce dont elles parlent ET comment elles écrivent ; « Style seul » ne garde que les mots-outils (je, que, mais…) et mesure la façon d'écrire. Avec quelques dizaines de textes par entité, un écart de ±10 points n'est pas significatif. Relancer <code>python benchmark.py</code> après de nouvelles sessions pour suivre l'évolution.</p>
+    {% endif %}
     {% endif %}
 
 </div>
