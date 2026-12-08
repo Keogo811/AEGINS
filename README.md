@@ -122,7 +122,7 @@ A Flask server runs on port 5000 and is reachable from the PC and from any phone
 - Collapsible internal reasoning (local models)
 - Importance badge on each message
 - Backend selector (Local / Groq) and entity selector
-- **Journal** button: writes a journal entry, reindexes the RAG and closes the session. Refused if nothing new was said since the last entry (no duplicates)
+- **Journal** button: writes a journal entry, reindexes the RAG and closes the session. If nothing new was said since the last entry, the entity ruminates instead (a short `[rumination]` thought) rather than retelling the same conversation
 - **Résumé** button: regenerates the self-summary (forced local, takes 1–2 min)
 
 A separate script, `python ruminer.py`, produces a short rumination from the last journal entries, written with the founding identity.
