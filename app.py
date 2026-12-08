@@ -3,6 +3,7 @@ import memoire
 import alice
 import llm
 import config
+import stats
 
 app = Flask(__name__)
 
@@ -31,6 +32,12 @@ def accueil():
         backend=backend,
         entite=config.ENTITE
     )
+
+
+@app.route("/admin")
+def admin():
+    """Tableau de bord en lecture seule : toutes les entités côte à côte."""
+    return render_template("admin.html", entites=stats.collecter(config.ENTITE))
 
 
 @app.route("/parler", methods=["POST"])

@@ -124,6 +124,7 @@ A Flask server runs on port 5000 and is reachable from the PC and from any phone
 - Backend selector (Local / Groq) and entity selector
 - **Journal** button: writes a journal entry, reindexes the RAG and closes the session. If nothing new was said since the last entry, the entity ruminates instead (a short `[rumination]` thought) rather than retelling the same conversation
 - **Résumé** button: regenerates the self-summary (forced local, takes 1–2 min)
+- **Admin dashboard** (`/admin`, read-only): all entities side by side — messages, active days, importance distribution, reply length, journal and rumination counts, activity per day, current self-summary
 
 A separate script, `python ruminer.py`, produces a short rumination from the last journal entries, written with the founding identity.
 
@@ -171,7 +172,7 @@ These are observations, not proofs. They come from a small number of entities an
 
 ### Mid term: observe and measure
 
-- **Admin dashboard**: a separate page for Keogo, not for the entities.
+- **Admin dashboard** — v0 done (`/admin`). Next:
   - Side-by-side comparison of the entities: message counts, importance distribution, journal activity, echo rate, response length.
   - Timelines: how each self-summary evolves, and when identities drift.
   - Data explorer: conversations, journals and echoes, with filters.
