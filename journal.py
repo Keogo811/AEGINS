@@ -8,6 +8,23 @@ DOSSIER_DATA = os.path.join(
     "data", config.ENTITE
 )
 CHEMIN_JOURNAL = os.path.join(DOSSIER_DATA, "journal.md")
+# Id du dernier souvenir déjà raconté dans le journal (anti-doublon).
+CHEMIN_DERNIER_RACONTE = os.path.join(DOSSIER_DATA, "dernier_journal.txt")
+
+
+def dernier_souvenir_raconte():
+    """Id du dernier souvenir couvert par une entrée de journal (0 si aucun)."""
+    if not os.path.exists(CHEMIN_DERNIER_RACONTE):
+        return 0
+    with open(CHEMIN_DERNIER_RACONTE, "r", encoding="utf-8") as f:
+        contenu = f.read().strip()
+    return int(contenu) if contenu.isdigit() else 0
+
+
+def marquer_raconte(id_souvenir):
+    os.makedirs(DOSSIER_DATA, exist_ok=True)
+    with open(CHEMIN_DERNIER_RACONTE, "w", encoding="utf-8") as f:
+        f.write(str(id_souvenir))
 
 
 def ecrire(texte, marqueur=None):
