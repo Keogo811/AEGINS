@@ -57,11 +57,8 @@ def parler():
 
 @app.route("/terminer", methods=["POST"])
 def terminer():
-    try:
-        alice.ecrire_journal_du_jour()
-        return jsonify({"ok": True, "message": "Ta fille a écrit dans son journal."})
-    except Exception as e:
-        return jsonify({"ok": False, "message": f"Erreur : {e}"}), 500
+    ok, message = alice.ecrire_journal_du_jour()
+    return jsonify({"ok": ok, "message": message})
 
 @app.route("/resume-manuel", methods=["POST"])
 def resume_manuel():

@@ -381,7 +381,7 @@
         try {
             const r = await fetch(url, { method: 'POST' });
             const data = await r.json();
-            bouton.textContent = data.ok ? (data.message || 'OK') : 'Erreur';
+            bouton.textContent = data.message || (data.ok ? 'OK' : 'Erreur');
             setTimeout(() => {
                 bouton.textContent = texteOriginal;
                 bouton.disabled = false;

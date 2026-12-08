@@ -144,6 +144,15 @@ def evaluer_importance(msg_toi, msg_alice):
 
 
 def ecrire_journal_du_jour():
+    """Écrit une entrée de journal et clôt la session.
+    Retourne (ok, message). Refuse d'écrire si aucun nouveau message
+    n'a été échangé depuis la dernière entrée : évite les doublons
+    (plusieurs entrées sur la même conversation sur-pondèrent le résumé)."""
+    dernier = memoire.dernier_id()
+    if dernier <= journal.dernier_souvenir_raconte():
+        print("[journal non écrit : rien de nouveau depuis la dernière entrée]", flush=True)
+        return False, "Rien de nouveau depuis le dernier journal."
+
     historique = construire_historique()
     messages = [{"role": "system", "content": soi.prefixe_identite() + PROMPT_JOURNAL}]
     messages.extend(historique)
@@ -154,12 +163,15 @@ def ecrire_journal_du_jour():
     try:
         contenu, _ = llm.appeler_llm(messages, modele_principal=True)
         texte = contenu.strip()
-        if texte:
-            journal.ecrire(texte)
-            print("\n[Ta fille a écrit dans son journal.]")
+        if not texte:
+            print("[journal non écrit : réponse vide du modèle]", flush=True)
+            return False, "Réponse vide, journal non écrit."
+        journal.ecrire(texte)
+        journal.marquer_raconte(dernier)
+        print("\n[Ta fille a écrit dans son journal.]")
     except Exception as e:
-        print(f"[journal non écrit : {e}]")
-        return
+        print(f"[journal non écrit : {e}]", flush=True)
+        return False, f"Erreur : {e}"
 
     # Fin de session pour le RAG : réindexation du journal + cooldown.
     # Séparé du journal : si Ollama est éteint, le journal est quand même écrit.
@@ -169,6 +181,7 @@ def ecrire_journal_du_jour():
     except Exception as e:
         print(f"[RAG] réindexation impossible : {e}", flush=True)
     rag_memory.fin_de_session(config.ENTITE)
+    return True, "Ta fille a écrit dans son journal."
 
 
 if __name__ == "__main__":

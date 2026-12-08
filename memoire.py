@@ -50,6 +50,16 @@ def compter():
     conn.close()
     return total
 
+def dernier_id():
+    """Id du souvenir le plus récent (0 si la mémoire est vide)."""
+    conn = sqlite3.connect(CHEMIN_DB)
+    curseur = conn.cursor()
+    curseur.execute("SELECT COALESCE(MAX(id), 0) FROM souvenirs")
+    valeur = curseur.fetchone()[0]
+    conn.close()
+    return valeur
+
+
 def derniers_souvenirs(n=20):
     """Retourne n souvenirs, comme une mémoire humaine simple :
     1. Mémoire de travail : les n - config.NB_MARQUANTS messages les plus
