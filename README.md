@@ -173,7 +173,7 @@ These are observations, not proofs. They come from a small number of entities an
 ### Mid term: observe and measure
 
 - **Admin dashboard** — v0 done (`/admin`). Next:
-  - Side-by-side comparison of the entities: message counts, importance distribution, journal activity, echo rate, response length.
+  - Echo history: which journal entries are recalled, how often (requires logging each echo).
   - Timelines: how each self-summary evolves, and when identities drift.
   - Data explorer: conversations, journals and echoes, with filters.
 - **Benchmarks**: reproducible measures, for self-analysis and for presenting the project to professionals.
