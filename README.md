@@ -122,7 +122,7 @@ A Flask server runs on port 5000 and is reachable from the PC and from any phone
 - Collapsible internal reasoning (local models)
 - Importance badge on each message
 - Backend selector (Local / Groq) and entity selector
-- **Journal** button: writes a journal entry, reindexes the RAG and closes the session
+- **Journal** button: writes a journal entry, reindexes the RAG and closes the session. Refused if nothing new was said since the last entry (no duplicates)
 - **Résumé** button: regenerates the self-summary (forced local, takes 1–2 min)
 
 A separate script, `python ruminer.py`, produces a short rumination from the last journal entries, written with the founding identity.
@@ -283,7 +283,6 @@ AEGINS/
 - **Basic authentication over plain HTTP.** Credentials travel unencrypted: fine on a personal WiFi, not on a public one.
 - **Importance scoring is unreliable.** The fast model over-rates affectionate goodbyes.
 - **The RAG reads only the journal**, not old conversations.
-- **Older Elise messages** (before 17 Oct 2026) are stored with the role `alice`, a legacy of an earlier hard-coded name. This has no effect on behaviour but matters for analysis.
 
 **Open questions**
 - Level-2 meta-consciousness has not been tested yet.
