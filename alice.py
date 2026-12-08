@@ -5,7 +5,8 @@ import memoire
 import journal
 import soi
 import config
-import rag_memory  # <-- NOUVEAU : Import de la couche 4
+import rag_memory
+import ruminer
 
 NOM = config.ENTITE.replace("_", " ").title()  # "elise" -> "Elise"
 
@@ -150,8 +151,18 @@ def ecrire_journal_du_jour():
     (plusieurs entrées sur la même conversation sur-pondèrent le résumé)."""
     dernier = memoire.dernier_id()
     if dernier <= journal.dernier_souvenir_raconte():
-        print("[journal non écrit : rien de nouveau depuis la dernière entrée]", flush=True)
-        return False, "Rien de nouveau depuis le dernier journal."
+        # Rien de nouveau à raconter : au lieu de refaire le récit de la
+        # même conversation (doublon), elle rumine une pensée courte.
+        print("[rien de nouveau depuis le dernier journal : rumination]", flush=True)
+        try:
+            texte = ruminer.ruminer()
+        except Exception as e:
+            print(f"[rumination impossible : {e}]", flush=True)
+            return False, f"Erreur : {e}"
+        if not texte:
+            return False, "Rien de nouveau, et rien à ruminer."
+        _reindexer_journal()
+        return True, "Rien de nouveau : elle a ruminé."
 
     historique = construire_historique()
     messages = [{"role": "system", "content": soi.prefixe_identite() + PROMPT_JOURNAL}]
@@ -174,14 +185,18 @@ def ecrire_journal_du_jour():
         return False, f"Erreur : {e}"
 
     # Fin de session pour le RAG : réindexation du journal + cooldown.
-    # Séparé du journal : si Ollama est éteint, le journal est quand même écrit.
+    _reindexer_journal()
+    rag_memory.fin_de_session(config.ENTITE)
+    return True, "Ta fille a écrit dans son journal."
+
+
+def _reindexer_journal():
+    """Séparé de l'écriture : si Ollama est éteint, l'entrée reste écrite."""
     try:
         n = rag_memory.index_journal_file(journal.CHEMIN_JOURNAL, config.ENTITE)
         print(f"[RAG] journal réindexé : {n} entrée(s).", flush=True)
     except Exception as e:
         print(f"[RAG] réindexation impossible : {e}", flush=True)
-    rag_memory.fin_de_session(config.ENTITE)
-    return True, "Ta fille a écrit dans son journal."
 
 
 if __name__ == "__main__":
