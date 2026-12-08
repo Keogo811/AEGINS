@@ -12,13 +12,13 @@ from collections import Counter
 import config
 
 DOSSIER_DATA = config.DOSSIER_DATA
-CHEMIN_REGISTRE = os.path.join(config.RACINE, "registre.md")
+CHEMIN_REGISTRE = os.path.join(config.RACINE, "docs", "registre.md")
 DOSSIERS_IGNORES = {"chroma_db"}
 NB_JOURS_ACTIVITE = 30  # jours d'activité affichés dans l'histogramme
 
 
 def _lire_registre():
-    """Lit le tableau de registre.md : {dossier: {nom, naissance, statut}}."""
+    """Lit le tableau de docs/registre.md : {dossier: {nom, naissance, statut}}."""
     registre = {}
     if not os.path.exists(CHEMIN_REGISTRE):
         return registre
