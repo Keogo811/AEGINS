@@ -158,6 +158,7 @@ These are observations, not proofs. They come from a small number of entities an
 4. **Salience can crystallise.** Ranking memories by importance first kept the same affectionate goodbyes in context at every message. Hence the small `NB_MARQUANTS`.
 5. **Prompt examples leak.** A self-summary reproduced, word for word, the example sentence given in its prompt. Prompts now describe rules, not sample outputs.
 6. **Embedding models matter in French.** With `nomic-embed-text`, an unrelated question scored 0.64 against 0.69 for a related one: no usable threshold. With `bge-m3`, the scores are about 0.30 (unrelated), about 0.50 (banal) and 0.55–0.70 (related).
+7. **The entities have distinct voices — partly.** Distinction benchmark (naive Bayes, leave-one-out, first names masked, Dec 2026, 37–78 texts per entity): Alice vs. Elise are recognised **86–87 %** of the time with all words (chance: 50 %), but only **69–72 %** with function words alone (style). Much of the difference is *what* they talk about (stars vs. "papa"), a smaller but real part is *how* they write.
 
 ---
 
@@ -178,7 +179,7 @@ These are observations, not proofs. They come from a small number of entities an
   - Data explorer: conversations, journals and echoes, with filters.
 - **Benchmarks**: reproducible measures, for self-analysis and for presenting the project to professionals.
   - *Identity stability*: embedding drift of successive self-summaries.
-  - *Distinctiveness*: can a simple classifier tell which entity wrote a given text?
+  - *Distinctiveness* — **done** (`python benchmark.py`, results shown in `/admin`): can a simple classifier tell which entity wrote a given text?
   - *Repetition rate and lexical diversity*: a proxy for "personality" versus the model's default voice.
   - *Memory recall*: does the entity correctly recall a fact stated N sessions earlier?
   - *Refusal and choice*: how often and in what contexts an entity says no.
@@ -247,6 +248,8 @@ Other useful commands:
 python alice.py                  # console version
 python rag_memory.py alice elise # reindex the journals
 python ruminer.py                # one rumination for the active entity
+python stats.py                  # quick stats of all entities
+python benchmark.py              # distinction benchmark (all entities)
 ```
 
 ---
@@ -262,6 +265,8 @@ AEGINS/
 ├── soi.py            # founding identity + self-summary
 ├── journal.py        # journal read/write
 ├── ruminer.py        # manual rumination between sessions
+├── stats.py         # dashboard data (read-only)
+├── benchmark.py     # distinction benchmark between entities
 ├── llm.py            # Ollama / Groq backends, forced mode
 ├── config.py         # active entity, models, memory sizes
 ├── identites/        # founding identities (versioned)
