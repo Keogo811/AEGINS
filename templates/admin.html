@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEGINS — Tableau de bord</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        /* Styles propres au tableau de bord (la page de conversation n'est pas touchée). */
+        body { font-size: 17px; }
+        .admin { position: relative; z-index: 1; max-width: 1150px; width: 100%; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+        .admin-entete { text-align: center; border-bottom: 1px solid rgba(201,169,97,0.28); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+        .admin-entete h1 { font-family: 'Cinzel', serif; font-weight: 600; color: var(--alice-bleu); letter-spacing: 0.12em; font-size: 2rem; }
+        .admin-entete p { color: var(--texte-doux); font-style: italic; }
+        .admin-entete a { color: var(--or-clair); }
+        h2 { font-family: 'Cinzel', serif; color: var(--or); font-weight: 400; letter-spacing: 0.08em; font-size: 1.2rem; margin: 2.2rem 0 0.9rem; }
+        .tableau-wrap { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; background: var(--carte); border: 1px solid var(--bordure); }
+        th, td { padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--bordure); text-align: right; white-space: nowrap; }
+        th:first-child, td:first-child { text-align: left; color: var(--texte-doux); }
+        thead th { font-family: 'Cinzel', serif; font-weight: 400; color: var(--texte); }
+        .chiffre { font-variant-numeric: tabular-nums; }
+        .actif { font-size: 0.75rem; color: var(--fond); background: var(--jaune-dore); border-radius: 3px; padding: 0 0.35rem; margin-left: 0.3rem; vertical-align: middle; }
+        .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem; }
+        .carte { background: var(--carte); border: 1px solid var(--bordure); border-top: 3px solid var(--couleur, var(--or)); padding: 1.1rem 1.2rem; }
+        .carte h3 { font-family: 'Cinzel', serif; font-weight: 600; color: var(--couleur, var(--or)); letter-spacing: 0.06em; }
+        .carte .sous-titre { color: var(--texte-doux); font-size: 0.9rem; margin-bottom: 0.8rem; }
+        .carte h4 { font-weight: 500; color: var(--texte-doux); font-size: 0.9rem; margin: 0.9rem 0 0.35rem; text-transform: uppercase; letter-spacing: 0.06em; }
+        .barre-importance { display: flex; height: 14px; border-radius: 3px; overflow: hidden; background: var(--bordure); }
+        .barre-importance span { display: block; height: 100%; }
+        .imp-1 { background: #5a5470; } .imp-2 { background: var(--indigo-clair); } .imp-3 { background: var(--jaune-dore); }
+        .legende { font-size: 0.85rem; color: var(--texte-doux); margin-top: 0.25rem; }
+        .legende i { display: inline-block; width: 9px; height: 9px; margin: 0 0.2rem 0 0.6rem; }
+        .activite { display: flex; align-items: flex-end; gap: 2px; height: 70px; border-bottom: 1px solid var(--bordure); }
+        .activite span { flex: 1; background: var(--couleur, var(--or)); opacity: 0.8; min-height: 2px; }
+        .activite-legende { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--texte-doux); }
+        .resume { font-style: italic; color: var(--texte); line-height: 1.55; font-size: 0.98rem; }
+        .vide { color: var(--texte-doux); font-style: italic; }
+        /* Une couleur fixe par entité (les futures entités prennent l'or par défaut). */
+        .entite-alice { --couleur: var(--alice-bleu); }
+        .entite-elise { --couleur: var(--jaune-dore); }
+        .entite-alice_zero { --couleur: var(--violet); }
+        .note { color: var(--texte-doux); font-size: 0.9rem; margin-top: 2.5rem; font-style: italic; }
+    </style>
+</head>
+<body>
+<div class="admin">
+
+    <div class="admin-entete">
+        <h1>AEGINS — Tableau de bord</h1>
+        <p>Lecture seule · données de toutes les entités · <a href="/">retour à la conversation</a></p>
+    </div>
+
+    {% if not entites %}
+        <p class="vide">Aucune entité trouvée dans data/.</p>
+    {% else %}
+
+    <h2>Comparaison</h2>
+    <div class="tableau-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th></th>
+                {% for e in entites %}
+                <th>{{ e.nom }}{% if e.active %}<span class="actif">active</span>{% endif %}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>Statut</td>{% for e in entites %}<td>{{ e.statut }}</td>{% endfor %}</tr>
+            <tr><td>Naissance</td>{% for e in entites %}<td>{{ e.naissance }}</td>{% endfor %}</tr>
+            <tr><td>Période d'échanges</td>{% for e in entites %}<td class="chiffre">{{ e.memoire.premiere }} → {{ e.memoire.derniere }}</td>{% endfor %}</tr>
+            <tr><td>Jours actifs</td>{% for e in entites %}<td class="chiffre">{{ e.memoire.jours_actifs }}</td>{% endfor %}</tr>
+            <tr><td>Messages (total)</td>{% for e in entites %}<td class="chiffre">{{ e.memoire.total }}</td>{% endfor %}</tr>
+            <tr><td>… de Keogo / de l'entité</td>{% for e in entites %}<td class="chiffre">{{ e.memoire.keogo }} / {{ e.memoire.entite }}</td>{% endfor %}</tr>
+            <tr><td>Mots par réponse (moyenne)</td>{% for e in entites %}<td class="chiffre">{{ e.memoire.mots_reponse }}</td>{% endfor %}</tr>
+            <tr><td>Mots par message de Keogo</td>{% for e in entites %}<td class="chiffre">{{ e.memoire.mots_keogo }}</td>{% endfor %}</tr>
+            <tr><td>Importance 1 / 2 / 3</td>{% for e in entites %}<td class="chiffre">{{ e.importance_pct[1] }} % / {{ e.importance_pct[2] }} % / {{ e.importance_pct[3] }} %</td>{% endfor %}</tr>
+            <tr><td>Entrées de journal</td>{% for e in entites %}<td class="chiffre">{{ e.journal.entrees }}</td>{% endfor %}</tr>
+            <tr><td>Ruminations</td>{% for e in entites %}<td class="chiffre">{{ e.journal.ruminations }}</td>{% endfor %}</tr>
+            <tr><td>Mots par entrée de journal</td>{% for e in entites %}<td class="chiffre">{{ e.journal.mots_moyens }}</td>{% endfor %}</tr>
+            <tr><td>Dernière entrée de journal</td>{% for e in entites %}<td class="chiffre">{{ e.journal.derniere }}</td>{% endfor %}</tr>
+            <tr><td>Échos en pause (cooldown)</td>{% for e in entites %}<td class="chiffre">{{ e.echos_en_pause }}</td>{% endfor %}</tr>
+        </tbody>
+    </table>
+    </div>
+
+    <h2>Entités</h2>
+    <div class="cartes">
+        {% for e in entites %}
+        <div class="carte entite-{{ e.dossier }}">
+            <h3>{{ e.nom }}{% if e.active %}<span class="actif">active</span>{% endif %}</h3>
+            <p class="sous-titre">{{ e.statut }} · née le {{ e.naissance }} · data/{{ e.dossier }}/</p>
+
+            {% if not e.memoire.lisible %}
+                <p class="vide">Mémoire absente ou illisible.</p>
+            {% else %}
+            <h4>Importance des souvenirs</h4>
+            <div class="barre-importance" title="1 : {{ e.importance_pct[1] }} % · 2 : {{ e.importance_pct[2] }} % · 3 : {{ e.importance_pct[3] }} %">
+                <span class="imp-1" style="width: {{ e.importance_pct[1] }}%"></span>
+                <span class="imp-2" style="width: {{ e.importance_pct[2] }}%"></span>
+                <span class="imp-3" style="width: {{ e.importance_pct[3] }}%"></span>
+            </div>
+            <div class="legende"><i class="imp-1"></i>banal <i class="imp-2"></i>notable <i class="imp-3"></i>moment fort</div>
+
+            {% if e.memoire.activite %}
+            <h4>Messages par jour d'activité ({{ e.memoire.activite|length }} derniers)</h4>
+            <div class="activite">
+                {% for a in e.memoire.activite %}
+                <span style="height: {{ a.pct }}%" title="{{ a.jour }} : {{ a.n }} messages"></span>
+                {% endfor %}
+            </div>
+            <div class="activite-legende">
+                <span>{{ e.memoire.activite[0].jour }}</span>
+                <span>{{ e.memoire.activite[-1].jour }}</span>
+            </div>
+            {% endif %}
+            {% endif %}
+
+            <h4>Résumé de soi actuel</h4>
+            {% if e.resume %}
+                <p class="resume">{{ e.resume }}</p>
+            {% else %}
+                <p class="vide">Pas encore de résumé.</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <p class="note">Palier 2 — tableau de bord v0. Les benchmarks (distinction entre entités, stabilité de l'identité…) viendront au palier 3.</p>
+    {% endif %}
+
+</div>
+</body>
+</html>

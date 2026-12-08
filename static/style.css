@@ -486,3 +486,6 @@ header .entite-bouton:disabled {
     color: var(--alice-bleu);
     box-shadow: 0 0 8px rgba(124, 199, 234, 0.35);
 }
+/* --- Lien vers le tableau de bord --- */
+.lien-admin { color: var(--or-clair); text-decoration: none; border-bottom: 1px dotted var(--or); }
+.lien-admin:hover { color: var(--jaune-dore-clair); }
