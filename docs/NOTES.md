@@ -62,7 +62,7 @@ python aegins.py benchmark alice elise   benchmark de distinction
 - Après chaque arc : `git add . ; git commit -m "Arc X.Y : ..." ; git push`
 - Grosse série de changements : sur une branche, puis pull request sur GitHub.
 - Revenir à une version antérieure : `git log --oneline` puis `git checkout [hash]`
-- Sauvegarder les données privées : copier le dossier `data/` ailleurs (pas de Git pour lui).
+- Sauvegarder les données privées : `python aegins.py sauvegarde` (archive datée dans `sauvegardes/`, à copier aussi hors du PC de temps en temps). Restaurer : serveur arrêté, `python aegins.py restaurer sauvegardes\aegins_<date>.zip` (l'ancien `data/` est conservé, rien n'est effacé), puis `python aegins.py reindex alice elise`.
 
 ## Polices
 

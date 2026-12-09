@@ -249,6 +249,8 @@ python aegins.py reindex alice elise     # reindex the journals (RAG)
 python aegins.py ruminer                 # one rumination for the active entity
 python aegins.py stats                   # quick stats of all entities
 python aegins.py benchmark alice elise   # distinction benchmark (no names = all)
+python aegins.py sauvegarde              # backup of data/ into sauvegardes/ (gitignored)
+python aegins.py restaurer <file.zip>    # restore data/ (server stopped; old data/ is kept)
 ```
 
 ---
@@ -269,7 +271,8 @@ AEGINS/
 │   ├── ruminer.py      # rumination between sessions
 │   ├── llm.py          # Ollama / Groq backends, forced mode
 │   ├── stats.py        # dashboard data (read-only)
-│   └── benchmark.py    # distinction benchmark between entities
+│   ├── benchmark.py    # distinction benchmark between entities
+│   └── sauvegarde.py   # backup / restore of data/
 ├── identites/          # founding identities (versioned)
 ├── templates/, static/ # web interface and dashboard
 ├── docs/
