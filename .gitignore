@@ -8,3 +8,5 @@ groq_key.py
 data/
 auth_key.py
 chroma_db/
+sauvegardes/
+data_avant_restauration_*/

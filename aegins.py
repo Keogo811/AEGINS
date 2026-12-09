@@ -6,6 +6,8 @@
 #   python aegins.py stats                    statistiques rapides de toutes les entités
 #   python aegins.py benchmark                benchmark de distinction (toutes les entités)
 #   python aegins.py benchmark alice elise    benchmark limité à ces entités
+#   python aegins.py sauvegarde               sauvegarde de data/ dans sauvegardes/
+#   python aegins.py restaurer <fichier.zip>  restaure data/ (serveur arrêté)
 #
 # Le serveur web reste : python app.py
 
@@ -18,6 +20,8 @@ USAGE = """Usage :
   python aegins.py stats                    statistiques rapides de toutes les entités
   python aegins.py benchmark                benchmark de distinction (toutes les entités)
   python aegins.py benchmark alice elise    benchmark limité à ces entités
+  python aegins.py sauvegarde               sauvegarde de data/ dans sauvegardes/
+  python aegins.py restaurer <fichier.zip>  restaure data/ (serveur arrêté)
 Serveur web : python app.py"""
 
 
@@ -47,6 +51,19 @@ def main(args):
     elif commande == "benchmark":
         from core import benchmark
         benchmark.main(reste)
+    elif commande == "sauvegarde":
+        from core import sauvegarde
+        sauvegarde.sauvegarder()
+    elif commande == "restaurer":
+        if len(reste) != 1:
+            print("Préciser le fichier. Exemple : python aegins.py restaurer sauvegardes\\aegins_2026-12-09_120000.zip")
+            return 1
+        from core import sauvegarde
+        try:
+            sauvegarde.restaurer(reste[0])
+        except (OSError, ValueError, RuntimeError) as e:
+            print(f"Restauration annulée, data/ n'a pas été touché : {e}")
+            return 1
     else:
         print(f"Commande inconnue : {commande}\n")
         print(USAGE)

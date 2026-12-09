@@ -268,6 +268,7 @@
         <button type="button" class="entite-bouton" data-entite="alice">Alice</button>
         <button type="button" class="entite-bouton" data-entite="elise">Elise</button>
     </div>
+    <p id="message-entite" class="souvenirs" hidden></p>
 </header>
 
 <main id="conversation"></main>
@@ -424,6 +425,12 @@
 
     majEntite(entiteActuelle);
 
+    const messageEntite = document.getElementById('message-entite');
+    function afficherMessageEntite(texte) {
+        messageEntite.textContent = texte;
+        messageEntite.hidden = false;
+    }
+
     boutonsEntite.forEach(b => {
         b.addEventListener('click', async () => {
             const cible = b.dataset.entite;
@@ -436,14 +443,10 @@
                     body: JSON.stringify({entite: cible})
                 });
                 const data = await r.json();
-                if (data.ok) {
-                    alert(data.message);
-                    location.reload();
-                } else {
-                    alert("Erreur : " + (data.erreur || "inconnue"));
-                }
+                // Message dans la page plutôt qu'une fenêtre native (pénible sur téléphone).
+                afficherMessageEntite(data.ok ? data.message : "Erreur : " + (data.erreur || "inconnue"));
             } catch (err) {
-                alert("Erreur réseau.");
+                afficherMessageEntite("Erreur réseau.");
             } finally {
                 boutonsEntite.forEach(x => x.disabled = false);
             }
