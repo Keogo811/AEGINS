@@ -4,7 +4,8 @@
 #   python aegins.py ruminer                  une rumination pour l'entité active
 #   python aegins.py reindex alice elise      réindexe le journal (RAG) des entités données
 #   python aegins.py stats                    statistiques rapides de toutes les entités
-#   python aegins.py benchmark [alice elise]  benchmark de distinction entre entités
+#   python aegins.py benchmark                benchmark de distinction (toutes les entités)
+#   python aegins.py benchmark alice elise    benchmark limité à ces entités
 #
 # Le serveur web reste : python app.py
 
@@ -15,7 +16,8 @@ USAGE = """Usage :
   python aegins.py ruminer                  une rumination pour l'entité active
   python aegins.py reindex alice elise      réindexe le journal (RAG) des entités données
   python aegins.py stats                    statistiques rapides de toutes les entités
-  python aegins.py benchmark [alice elise]  benchmark de distinction entre entités
+  python aegins.py benchmark                benchmark de distinction (toutes les entités)
+  python aegins.py benchmark alice elise    benchmark limité à ces entités
 Serveur web : python app.py"""
 
 

@@ -33,14 +33,21 @@ def _lire_registre():
     return registre
 
 
+def _est_entite(dossier):
+    """Un dossier de data/ est une entité s'il a une mémoire ou un journal
+    (data/benchmarks/ ou data/chroma_db/ ne sont pas des entités)."""
+    chemin = os.path.join(DOSSIER_DATA, dossier)
+    return os.path.isdir(chemin) and (
+        os.path.exists(os.path.join(chemin, "memoire.db"))
+        or os.path.exists(os.path.join(chemin, "journal.md"))
+    )
+
+
 def _entites():
     """Dossiers d'entités présents dans data/."""
     if not os.path.isdir(DOSSIER_DATA):
         return []
-    return sorted(
-        d for d in os.listdir(DOSSIER_DATA)
-        if os.path.isdir(os.path.join(DOSSIER_DATA, d)) and d not in DOSSIERS_IGNORES
-    )
+    return sorted(d for d in os.listdir(DOSSIER_DATA) if _est_entite(d))
 
 
 def _nb_mots(texte):

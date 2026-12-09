@@ -248,7 +248,7 @@ python aegins.py console                 # console version (active entity)
 python aegins.py reindex alice elise     # reindex the journals (RAG)
 python aegins.py ruminer                 # one rumination for the active entity
 python aegins.py stats                   # quick stats of all entities
-python aegins.py benchmark [alice elise] # distinction benchmark
+python aegins.py benchmark alice elise   # distinction benchmark (no names = all)
 ```
 
 ---
