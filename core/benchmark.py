@@ -33,7 +33,6 @@ from datetime import datetime
 
 DOSSIER_DATA = config.DOSSIER_DATA
 DOSSIER_RESULTATS = os.path.join(DOSSIER_DATA, "benchmarks")
-DOSSIERS_IGNORES = {"chroma_db", "benchmarks"}
 
 MIN_TEXTES = 5          # une entité avec moins de textes est écartée
 MIN_MOTS_REPONSE = 5    # les réponses trop courtes (« Bonjour. ») sont ignorées
@@ -224,12 +223,8 @@ def evaluer(entites, nom_corpus, variante="complet"):
 
 
 def entites_disponibles():
-    if not os.path.isdir(DOSSIER_DATA):
-        return []
-    return sorted(
-        d for d in os.listdir(DOSSIER_DATA)
-        if os.path.isdir(os.path.join(DOSSIER_DATA, d)) and d not in DOSSIERS_IGNORES
-    )
+    from core import stats
+    return stats._entites()
 
 
 def lancer(entites=None):
@@ -239,6 +234,8 @@ def lancer(entites=None):
         "entites": entites,
         "corpus": [evaluer(entites, c, v) for c in CORPUS for v in VARIANTES],
     }
+    if all("erreur" in c for c in resultat["corpus"]):
+        return resultat, None  # rien de mesurable : on n'enregistre pas
     os.makedirs(DOSSIER_RESULTATS, exist_ok=True)
     nom = f"distinction_{datetime.now():%Y-%m-%d_%H%M%S}_{'-'.join(entites)}.json"
     with open(os.path.join(DOSSIER_RESULTATS, nom), "w", encoding="utf-8") as f:
@@ -282,6 +279,16 @@ def _afficher(resultat):
 
 
 def main(entites=None):
+    disponibles = entites_disponibles()
+    inconnues = [e for e in (entites or []) if e not in disponibles]
+    if inconnues:
+        print(f"Entité(s) inconnue(s) : {', '.join(inconnues)}")
+        print(f"Entités disponibles : {', '.join(disponibles)}")
+        print("Exemple : python aegins.py benchmark alice elise   (sans crochets)")
+        return
     resultat, fichier = lancer(entites or None)
     _afficher(resultat)
-    print(f"Résultats enregistrés : data/benchmarks/{fichier}")
+    if fichier:
+        print(f"Résultats enregistrés : data/benchmarks/{fichier}")
+    else:
+        print("Aucun résultat mesurable : rien n'a été enregistré.")
