@@ -1,10 +1,14 @@
 import os
+from datetime import datetime
+
 import config
 from core import journal
 from core import llm
 
 DOSSIER_DATA = os.path.join(config.DOSSIER_DATA, config.ENTITE)
 CHEMIN_RESUME = os.path.join(DOSSIER_DATA, "resume.md")
+# Historique de tous les résumés (jamais réinjecté) : pour mesurer la dérive de l'identité.
+CHEMIN_HISTORIQUE_RESUMES = os.path.join(DOSSIER_DATA, "resumes_historique.md")
 CHEMIN_IDENTITE = os.path.join(config.DOSSIER_IDENTITES, f"{config.ENTITE}.md")
 
 PROMPT_RESUME = (
@@ -52,10 +56,24 @@ def lire_resume():
         return f.read().strip()
 
 
+def _archiver(texte, date):
+    """Ajoute un résumé à l'historique (jamais réinjecté, sert aux analyses)."""
+    with open(CHEMIN_HISTORIQUE_RESUMES, "a", encoding="utf-8") as f:
+        f.write(f"\n---\n\n## {date}\n\n{texte.strip()}\n")
+
+
 def ecrire_resume(texte):
     os.makedirs(DOSSIER_DATA, exist_ok=True)
+    # Premier archivage : on sauve d'abord le résumé existant, daté de sa
+    # dernière modification, pour ne pas le perdre en l'écrasant.
+    if not os.path.exists(CHEMIN_HISTORIQUE_RESUMES) and os.path.exists(CHEMIN_RESUME):
+        ancien = lire_resume()
+        if ancien:
+            date = datetime.fromtimestamp(os.path.getmtime(CHEMIN_RESUME))
+            _archiver(ancien, f"{date:%Y-%m-%d %H:%M} (résumé antérieur à l'historique)")
     with open(CHEMIN_RESUME, "w", encoding="utf-8") as f:
         f.write(texte.strip())
+    _archiver(texte, f"{datetime.now():%Y-%m-%d %H:%M}")
 
 
 def resumer_soi():
@@ -67,7 +85,10 @@ def resumer_soi():
         {"role": "system", "content": PROMPT_RESUME},
         {"role": "user", "content": extraits}
     ]
-    contenu, _ = llm.appeler_llm_force(messages, modele_principal=True, backend="ollama")
+    contenu, _ = llm.appeler_llm_force(
+        messages, modele_principal=True, backend="ollama",
+        reflexion=config.OLLAMA_REFLEXION_RESUME,
+    )
     texte = contenu.strip()
     if texte:
         ecrire_resume(texte)

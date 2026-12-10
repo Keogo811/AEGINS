@@ -38,10 +38,12 @@ def appeler_llm(messages, modele_principal=True):
         return _appeler_groq(messages, modele_principal)
 
 
-def _appeler_ollama(messages, modele_principal):
+def _appeler_ollama(messages, modele_principal, reflexion=None):
     import ollama
     modele = config.OLLAMA_MODELE_PRINCIPAL if modele_principal else config.OLLAMA_MODELE_RAPIDE
-    reponse = ollama.chat(model=modele, messages=messages, think=config.OLLAMA_REFLEXION)
+    if reflexion is None:
+        reflexion = config.OLLAMA_REFLEXION
+    reponse = ollama.chat(model=modele, messages=messages, think=reflexion)
     contenu = reponse["message"].get("content", "")
     pensee = reponse["message"].get("thinking", "")
     return contenu, pensee
@@ -56,11 +58,12 @@ def _appeler_groq(messages, modele_principal):
     contenu = reponse.choices[0].message.content or ""
     return contenu, ""
 
-def appeler_llm_force(messages, modele_principal=True, backend=None):
+def appeler_llm_force(messages, modele_principal=True, backend=None, reflexion=None):
     """Comme appeler_llm, mais force un backend précis,
-    indépendamment du backend actif."""
+    indépendamment du backend actif. reflexion : True/False pour Ollama
+    (None = réglage par défaut OLLAMA_REFLEXION)."""
     if backend == "ollama":
-        return _appeler_ollama(messages, modele_principal)
+        return _appeler_ollama(messages, modele_principal, reflexion)
     elif backend == "groq":
         return _appeler_groq(messages, modele_principal)
     else:
