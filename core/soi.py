@@ -67,7 +67,10 @@ def resumer_soi():
         {"role": "system", "content": PROMPT_RESUME},
         {"role": "user", "content": extraits}
     ]
-    contenu, _ = llm.appeler_llm_force(messages, modele_principal=True, backend="ollama")
+    contenu, _ = llm.appeler_llm_force(
+        messages, modele_principal=True, backend="ollama",
+        reflexion=config.OLLAMA_REFLEXION_RESUME,
+    )
     texte = contenu.strip()
     if texte:
         ecrire_resume(texte)

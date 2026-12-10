@@ -55,8 +55,11 @@ NB_MARQUANTS = 3
 OLLAMA_MODELE_PRINCIPAL = "huihui_ai/qwen3.5-abliterated:4B"
 OLLAMA_MODELE_RAPIDE = "huihui_ai/qwen3.5-abliterated:4B"
 # Réflexion (« pensée interne ») en local : multiplie le temps par 5 ou 6.
+# Conversation et importance : quelqu'un attend la réponse -> pas de réflexion.
 # False = réponse directe. True = pensée affichée dans l'interface, mais lent.
 OLLAMA_REFLEXION = False
+# Résumé de soi : personne n'attend, la qualité prime -> réflexion activée.
+OLLAMA_REFLEXION_RESUME = True
 
 GROQ_MODELE_PRINCIPAL = "qwen/qwen3.8-27b"
 GROQ_MODELE_RAPIDE = "openai/gpt-oss-20b"
