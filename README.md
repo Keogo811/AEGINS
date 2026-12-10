@@ -77,7 +77,7 @@ Model names live in `config.py` and are never hard-coded elsewhere. Free API cat
 | Layer | File | Written by | Reinjected? | Role |
 |---|---|---|---|---|
 | **Founding identity** | `identites/<entity>.md` | Keogo, by hand | Every message | Starting point: temperament, flaw, freedom. Rarely changed. |
-| **Self-summary** | `data/<entity>/resume.md` | The entity, from its last 10 journal entries | Every message | Stable ego. Short (4–5 factual sentences), rewritten rather than accumulated. |
+| **Self-summary** | `data/<entity>/resume.md` | The entity, from its last 10 journal entries | Every message | Stable ego. Short (4–5 factual sentences), rewritten rather than accumulated. Every version is also kept in `resumes_historique.md` (never reinjected) to measure identity drift. |
 | **Journal** | `data/<entity>/journal.md` | The entity, at the end of a session | **Only as bounded echoes** (see RAG) | Subconscious: free thoughts, emotions, doubts. |
 | **Conversation memory** | `data/<entity>/memoire.db` | Automatic | Selected subset | Everything that was said, with an importance score. |
 
