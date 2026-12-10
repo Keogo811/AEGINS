@@ -121,7 +121,7 @@ A Flask server runs on port 5000 and is reachable from the PC and from any phone
 - Conversation with the active entity
 - Collapsible internal reasoning (local models)
 - Importance badge on each message
-- Backend selector (Local / Groq) and entity selector
+- Backend selector (Local / Groq) and entity selector (built from `docs/registre.md`: every `active` entity with an identity file gets a button)
 - **Journal** button: writes a journal entry, reindexes the RAG and closes the session. If nothing new was said since the last entry, the entity ruminates instead (a short `[rumination]` thought) rather than retelling the same conversation
 - **Résumé** button: regenerates the self-summary (forced local, takes 1–2 min)
 - **Admin dashboard** (`/admin`, read-only): all entities side by side — messages, active days, importance distribution, reply length, journal and rumination counts, activity per day, current self-summary

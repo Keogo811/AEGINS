@@ -43,6 +43,19 @@ def _est_entite(dossier):
     )
 
 
+def entites_actives():
+    """Entités proposées dans l'interface, dans l'ordre du registre :
+    statut « active » dans docs/registre.md ET fichier identites/<dossier>.md.
+    Retourne [(dossier, nom), ...].
+    Faire naître une entité = écrire son identité + ajouter sa ligne au registre."""
+    actives = []
+    for dossier, infos in _lire_registre().items():
+        identite = os.path.join(config.DOSSIER_IDENTITES, f"{dossier}.md")
+        if infos["statut"].lower().startswith("activ") and os.path.exists(identite):
+            actives.append((dossier, infos["nom"]))
+    return actives
+
+
 def _entites():
     """Dossiers d'entités présents dans data/."""
     if not os.path.isdir(DOSSIER_DATA):

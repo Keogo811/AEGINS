@@ -265,8 +265,9 @@
     </div>
     <div class="entite">
         <span class="entite-label">Entité :</span>
-        <button type="button" class="entite-bouton" data-entite="alice">Alice</button>
-        <button type="button" class="entite-bouton" data-entite="elise">Elise</button>
+        {% for dossier, nom in entites %}
+        <button type="button" class="entite-bouton" data-entite="{{ dossier }}">{{ nom }}</button>
+        {% endfor %}
     </div>
     <p id="message-entite" class="souvenirs" hidden></p>
 </header>
@@ -402,7 +403,7 @@
 
 <script>
     const backendActuel = "{{ backend }}";
-    const labelEntite = "{{ entite }}".charAt(0).toUpperCase() + "{{ entite }}".slice(1);
+    const labelEntite = {{ nom_entite|tojson }};
     const boutonsCerveau = document.querySelectorAll('.cerveau-bouton');
 
     function majBoutons(actif) {
@@ -414,7 +415,7 @@
     majBoutons(backendActuel);
 
     // Sélecteur d'entité
-    const entiteActuelle = "{{ entite }}";
+    const entiteActuelle = {{ entite|tojson }};
     const boutonsEntite = document.querySelectorAll('.entite-bouton');
 
     function majEntite(actif) {
