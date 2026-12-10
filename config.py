@@ -47,8 +47,16 @@ GROQ_NB_SOUVENIRS = 35
 # 0 = récence pure.
 NB_MARQUANTS = 3
 
-OLLAMA_MODELE_PRINCIPAL = "huihui_ai/qwen3-abliterated:8b"
-OLLAMA_MODELE_RAPIDE = "huihui_ai/qwen3-abliterated:4b"
+# Local : ce PC n'a pas de carte graphique dédiée, tout tourne sur le processeur.
+# Mesures du 10/12/2026 (même question) : 8B avec réflexion 54 s, 8B sans 9 s,
+# 4B (qwen3.5) sans réflexion 11 s pour une réponse 3 fois plus longue.
+# Un seul modèle pour les deux tâches : pas de rechargement entre deux appels.
+# Ancien réglage : qwen3-abliterated:8b (principal) et :4b (rapide).
+OLLAMA_MODELE_PRINCIPAL = "huihui_ai/qwen3.5-abliterated:4B"
+OLLAMA_MODELE_RAPIDE = "huihui_ai/qwen3.5-abliterated:4B"
+# Réflexion (« pensée interne ») en local : multiplie le temps par 5 ou 6.
+# False = réponse directe. True = pensée affichée dans l'interface, mais lent.
+OLLAMA_REFLEXION = False
 
 GROQ_MODELE_PRINCIPAL = "qwen/qwen3.8-27b"
 GROQ_MODELE_RAPIDE = "openai/gpt-oss-20b"

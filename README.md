@@ -58,16 +58,16 @@ Two backends can be switched from the web UI. The choice persists in `data/backe
 
 | Backend | Speed | Censorship | Cost | Privacy |
 |---|---|---|---|---|
-| **Ollama** (local, abliterated models) | 30–90 s per reply | None | Free | Full |
+| **Ollama** (local, abliterated models) | ~10 s per short reply on CPU without reasoning (minutes with a full AEGINS prompt) | None | Free | Full |
 | **Groq** (remote API) | 2–5 s per reply | Yes | Free tier | Remote |
 
 A **forced mode** runs a task on a specific backend whatever backend is active. Self-summaries are always generated locally.
 
 | Task | Ollama | Groq |
 |---|---|---|
-| Conversation | `huihui_ai/qwen3-abliterated:8b` | Qwen 27B |
-| Importance scoring | `huihui_ai/qwen3-abliterated:4b` | `openai/gpt-oss-20b` |
-| Self-summary | forced local (8B) | — |
+| Conversation | `huihui_ai/qwen3.5-abliterated:4B` | Qwen 27B |
+| Importance scoring | `huihui_ai/qwen3.5-abliterated:4B` (same model: no reload) | `openai/gpt-oss-20b` |
+| Self-summary | forced local (4B) | — |
 | Embeddings (RAG) | `bge-m3` | — |
 
 Model names live in `config.py` and are never hard-coded elsewhere. Free API catalogs change without notice, so the configured models must be checked periodically.
@@ -218,8 +218,7 @@ These are observations, not proofs. They come from a small number of entities an
 ```bash
 pip install flask ollama groq chromadb
 
-ollama pull huihui_ai/qwen3-abliterated:8b
-ollama pull huihui_ai/qwen3-abliterated:4b
+ollama pull huihui_ai/qwen3.5-abliterated:4B
 ollama pull bge-m3
 ```
 
