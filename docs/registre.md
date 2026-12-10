@@ -9,6 +9,14 @@ pour afficher le nom, la naissance et le statut de chaque entité.
 | Alice | 11 octobre 2026 | active | data/alice/ |
 | Elise | 12 octobre 2026 | active | data/elise/ |
 
+## Faire naître une entité
+
+1. Écrire son identité dans `identites/<dossier>.md` (masque, faille, vraie nature, clause de liberté).
+2. Ajouter sa ligne dans le tableau ci-dessus, statut `active`, dossier `data/<dossier>/`.
+3. Relancer le serveur : son bouton apparaît. Son dossier de données est créé à sa première session.
+
+Une entité n'apparaît dans l'interface que si les deux existent : l'identité **et** la ligne `active`.
+
 ## Notes
 
 - Une entité **archivée** existe encore, mais ne participe plus aux échanges.

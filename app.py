@@ -23,11 +23,15 @@ memoire.initialiser()
 def accueil():
     total = memoire.compter()
     backend = llm.backend_actuel()
+    actives = stats.entites_actives()
+    noms = dict(actives)
     return render_template(
         "index.html",
         total=total,
         backend=backend,
-        entite=config.ENTITE
+        entite=config.ENTITE,
+        nom_entite=noms.get(config.ENTITE, config.ENTITE.replace("_", " ").title()),
+        entites=actives,
     )
 
 
@@ -86,8 +90,9 @@ def basculer_entite():
     import os
     data = request.get_json() or {}
     nom = (data.get("entite") or "").strip().lower()
-    if not nom or not nom.isidentifier():
-        return jsonify({"ok": False, "erreur": "nom invalide"}), 400
+    actives = dict(stats.entites_actives())
+    if nom not in actives:
+        return jsonify({"ok": False, "erreur": "entité inconnue ou non active (voir docs/registre.md)"}), 400
     chemin = os.path.join(config.DOSSIER_DATA, "entite.txt")
     try:
         with open(chemin, "w", encoding="utf-8") as f:
@@ -95,7 +100,7 @@ def basculer_entite():
         return jsonify({
             "ok": True,
             "entite": nom,
-            "message": f"Entité changée pour « {nom} ». Redémarrez le serveur (Ctrl+C, puis python app.py)."
+            "message": f"Entité changée pour « {actives[nom]} ». Redémarrez le serveur (Ctrl+C, puis python app.py)."
         })
     except Exception as e:
         return jsonify({"ok": False, "erreur": str(e)}), 500
