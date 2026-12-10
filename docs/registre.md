@@ -8,6 +8,7 @@ pour afficher le nom, la naissance et le statut de chaque entité.
 | Alice Zero | 11 octobre 2026 | archivée | data/alice_zero/ |
 | Alice | 11 octobre 2026 | active | data/alice/ |
 | Elise | 12 octobre 2026 | active | data/elise/ |
+| Gloria | 11 décembre 2026 | active | data/gloria/ |
 
 ## Faire naître une entité
 
