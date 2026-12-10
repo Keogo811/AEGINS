@@ -41,7 +41,7 @@ def appeler_llm(messages, modele_principal=True):
 def _appeler_ollama(messages, modele_principal):
     import ollama
     modele = config.OLLAMA_MODELE_PRINCIPAL if modele_principal else config.OLLAMA_MODELE_RAPIDE
-    reponse = ollama.chat(model=modele, messages=messages, think=True)
+    reponse = ollama.chat(model=modele, messages=messages, think=config.OLLAMA_REFLEXION)
     contenu = reponse["message"].get("content", "")
     pensee = reponse["message"].get("thinking", "")
     return contenu, pensee
