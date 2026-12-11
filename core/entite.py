@@ -77,6 +77,16 @@ def construire_prompt_systeme():
     )
 
 
+# Une réponse qui ne finit pas par une ponctuation est probablement coupée
+# (le modèle s'arrête parfois au milieu d'un mot : « L'empathie n' »).
+FINS_DE_PHRASE = tuple('.!?…»)"”*')
+
+
+def semble_coupee(texte):
+    t = (texte or "").rstrip()
+    return bool(t) and not t.endswith(FINS_DE_PHRASE)
+
+
 def construire_historique(n=None):
     if n is None:
         n = config.GROQ_NB_SOUVENIRS if llm.backend_actuel() == "groq" else config.OLLAMA_NB_SOUVENIRS
@@ -91,6 +101,11 @@ def construire_historique(n=None):
             })
             date_courante = jour
         role_llm = "user" if role == "toi" else "assistant"
+        # Les réponses coupées restent en mémoire (données), mais ne sont pas
+        # relues : le modèle les imitait et se coupait de plus en plus
+        # (diagnostic du 11/12/2026, Gloria).
+        if role_llm == "assistant" and semble_coupee(contenu):
+            continue
         historique.append({"role": role_llm, "content": contenu})
 
     historique.append({
@@ -119,8 +134,11 @@ def demander_a_alice(message, historique):
     messages.extend(historique)
     messages.append({"role": "user", "content": message})
     
-    # 4. Appel au LLM
+    # 4. Appel au LLM (une seconde tentative si la réponse semble coupée)
     contenu, pensee = llm.appeler_llm(messages, modele_principal=True)
+    if semble_coupee(contenu):
+        print(f"[réponse coupée, nouvel essai] {contenu!r}", flush=True)
+        contenu, pensee = llm.appeler_llm(messages, modele_principal=True)
     return contenu, pensee
 
 
