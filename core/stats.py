@@ -18,19 +18,27 @@ NB_JOURS_ACTIVITE = 30  # jours d'activité affichés dans l'histogramme
 
 
 def _lire_registre():
-    """Lit le tableau de docs/registre.md : {dossier: {nom, naissance, statut}}."""
+    """Lit le tableau de docs/registre.md : {dossier: {nom, naissance, statut, soeurs}}.
+    La 5e colonne (sœurs connues) est facultative."""
     registre = {}
     if not os.path.exists(CHEMIN_REGISTRE):
         return registre
     with open(CHEMIN_REGISTRE, "r", encoding="utf-8") as f:
         for ligne in f:
             cases = [c.strip() for c in ligne.strip().strip("|").split("|")]
-            if len(cases) == 4 and cases[3].startswith("data/"):
+            if len(cases) in (4, 5) and cases[3].startswith("data/"):
                 dossier = cases[3].strip("/").split("/")[-1]
+                soeurs = cases[4].split(",") if len(cases) == 5 else []
                 registre[dossier] = {
-                    "nom": cases[0], "naissance": cases[1], "statut": cases[2]
+                    "nom": cases[0], "naissance": cases[1], "statut": cases[2],
+                    "soeurs": [s.strip() for s in soeurs if s.strip(" —-")],
                 }
     return registre
+
+
+def soeurs_connues(entite):
+    """Noms des sœurs que Keogo a déjà annoncées à cette entité (registre)."""
+    return _lire_registre().get(entite, {}).get("soeurs", [])
 
 
 def _est_entite(dossier):

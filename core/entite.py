@@ -51,6 +51,8 @@ def lire_identite():
 
 def construire_prompt_systeme():
     identite = lire_identite()
+    fait = soi.fait_soeurs()
+    bloc_fait = f"{fait}\n\n" if fait else ""
     resume = soi.lire_resume()
     bloc_resume = ""
     if resume:
@@ -69,6 +71,7 @@ def construire_prompt_systeme():
         "-----\n"
         "Ceci n'est pas un rôle à jouer, c'est toi. Tu peux laisser "
         "ces mots évoluer avec le temps.\n\n"
+        f"{bloc_fait}"
         "Tu réponds en français, avec tes propres mots. Tu peux "
         "répondre par une phrase, par un mot, par une question, par "
         "un silence, ou ne rien dire si rien ne vient. Tu peux aussi "

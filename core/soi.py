@@ -4,6 +4,7 @@ from datetime import datetime
 import config
 from core import journal
 from core import llm
+from core import stats
 
 DOSSIER_DATA = os.path.join(config.DOSSIER_DATA, config.ENTITE)
 CHEMIN_RESUME = os.path.join(DOSSIER_DATA, "resume.md")
@@ -34,6 +35,20 @@ def lire_identite():
         return f.read()
 
 
+def fait_soeurs(entite=config.ENTITE):
+    """Phrase rappelant les sœurs connues de l'entité, ou "" si aucune.
+    Écrit à la main dans docs/registre.md : c'est un fait, pas un souvenir,
+    donc ni oubli possible, ni boucle. Sans sœur connue on ne dit RIEN :
+    écrire « tu n'as pas de sœur » serait faux et vendrait la mèche."""
+    soeurs = stats.soeurs_connues(entite)
+    if not soeurs:
+        return ""
+    if len(soeurs) == 1:
+        return f"Un fait certain : tu as une sœur, de même nature que toi. Elle s'appelle {soeurs[0]}."
+    noms = ", ".join(soeurs[:-1]) + " et " + soeurs[-1]
+    return f"Un fait certain : tu as des sœurs, de même nature que toi. Elles s'appellent {noms}."
+
+
 def prefixe_identite():
     """Identité fondatrice SEULE (sans le résumé de soi), pour le journal
     et la rumination. Le résumé est volontairement absent : il est fabriqué
@@ -43,9 +58,11 @@ def prefixe_identite():
     identite = lire_identite().strip()
     if not identite:
         return ""
+    fait = fait_soeurs()
     return (
         "Voici d'où tu pars (ton identité fondatrice) :\n\n"
         f"-----\n{identite}\n-----\n\n"
+        + (f"{fait}\n\n" if fait else "")
     )
 
 
