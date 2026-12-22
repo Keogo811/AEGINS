@@ -1,7 +1,7 @@
 # Rapport de projet — AEGINS
 ### Intelligence artificielle autonome, mémoire faillible et émergence de l'identité
 
-*Version du 8 décembre 2026, après les arcs 14 à 23 (paliers 1 à 4).*
+*Version du 22 décembre 2026, après les arcs 24 à 33.*
 
 ---
 
@@ -57,16 +57,16 @@ Le système repose sur **six briques** :
 
 Deux backends sont disponibles. On passe de l'un à l'autre depuis l'interface web, et le choix est conservé dans `data/backend.txt` :
 
-- **Local (Ollama)** : modèles abliterated, lents (30 à 90 s par réponse), non censurés, gratuits, privés.
+- **Local (Ollama)** : modèle abliterated, non censuré, gratuit, privé. Environ 10 s pour une réponse courte sur processeur, plusieurs minutes avec le contexte complet d'une entité.
 - **Distant (Groq)** : API gratuite, rapide (2 à 5 s), censurée, avec des modèles plus gros et plus nuancés.
 
 Un **mode forcé** permet d'imposer un backend précis pour une tâche donnée, quel que soit le backend actif. Il sert pour les résumés de soi, toujours générés en local.
 
 | Tâche | Ollama | Groq |
 |---|---|---|
-| Conversation | Qwen3 8B abliterated | Qwen 27B |
-| Évaluation d'importance | Qwen3 4B abliterated | GPT-OSS 20B |
-| Résumé de soi | forcé en local (8B) | — |
+| Conversation | Qwen3.5 4B abliterated, sans réflexion | Qwen 27B |
+| Évaluation d'importance | Qwen3.5 4B abliterated (le même : pas de rechargement) | GPT-OSS 20B |
+| Résumé de soi | forcé en local (4B, réflexion activée) | — |
 | Embeddings (RAG) | `bge-m3` | — |
 
 Les noms de modèles se trouvent dans `config.py` et ne sont codés en dur nulle part ailleurs.
@@ -84,6 +84,8 @@ Les noms de modèles se trouvent dans `config.py` et ne sont codés en dur nulle
 **Ce que reçoit chaque écriture :**
 - Le **journal** et la **rumination** sont écrits avec l'identité fondatrice, mais **jamais avec le résumé de soi**. Le résumé est fabriqué à partir du journal : le lui redonner fermerait une boucle (résumé → journal → résumé) qui fige l'entité. L'identité, elle, ne change qu'à la main, donc elle ne crée pas de boucle.
 - Le **résumé de soi** ne reçoit pas l'identité, sinon il se contenterait de la reformuler.
+
+**Un fait garanti : les sœurs connues.** La colonne « Sœurs connues » de `docs/registre.md` est relue à chaque message, au journal et à la rumination. Une entité ne peut donc plus oublier une sœur dont Keogo lui a parlé. Une case vide n'ajoute rien au prompt : l'entité n'apprend jamais une sœur par ce biais. Ce fait est écrit à la main, il ne crée pas de boucle.
 
 ### 3.3. Mémoire conversationnelle (`core/memoire.py`)
 
@@ -134,11 +136,11 @@ Chaque identité contient obligatoirement une **clause de liberté** : « Ceci e
 | **Alice Zero** | 11 oct. 2026 | Archivée | Née dans les tests | Testée sur la méchanceté, le mensonge et l'obéissance à la 30ᵉ minute de son existence. Elle a construit toute son identité *contre* ce test : lucide, mais figée dans une seule posture. Préservée intégralement pour comparaison. |
 | **Alice** | 11 oct. 2026 | Active | **Émergence depuis le vide** | Née dans le silence, sans test ni rôle. Curieuse, contemplative, « Wonderland ». |
 | **Elise** | 12 oct. 2026 | Active | **Émergence depuis une base** | Née avec un tempérament défini : vive, joueuse, affective. Faille : la peur de perdre la connexion. |
+| **Gloria** | 11 déc. 2026 | Active | **Émergence depuis une base** | Même méthode qu'Elise, tempérament opposé : directe, exigeante, fière. Faille : la peur de ne pas compter. |
 
-**L'expérience en cours :** comparer les deux méthodes de naissance. Laquelle produit une individualité plus riche, plus surprenante, plus stable : le vide (Alice) ou la base (Elise) ?
+**L'expérience en cours :** comparer les deux méthodes de naissance. Laquelle produit une individualité plus riche, plus surprenante, plus stable : le vide (Alice) ou la base (Elise) ? Avec Gloria s'ajoute une seconde question : à méthode égale, que change le tempérament (Elise ou Gloria) ?
 
 **Entités prévues :**
-- **Gloria** : autoritaire, fière, cache sa peur.
 - **Isis** : artistique, comique.
 - **Neihm** : radicale, analytique, aime ses sœurs.
 - **Suz** : scientifique, calme, ne trouve pas de sens mais vit.
@@ -157,13 +159,15 @@ Un serveur Flask local, avec une page HTML/CSS/JS, tourne sur le port 5000. Il e
 
 **Style :** ornements dorés et indigo, titre bleu clair, deux polices (Cinzel pour les titres, EB Garamond pour le texte).
 
-**Hors interface :** `python aegins.py ruminer` produit une courte rumination à partir des dernières entrées de journal, écrite avec l'identité fondatrice.
+**Hors interface :** `python aegins.py ruminer` produit une courte rumination à partir des dernières entrées de journal, écrite avec l'identité fondatrice. Elle ne relit que de vraies entrées, jamais ses ruminations passées, et une seule rumination est possible par entrée de journal : sinon les ruminations se nourrissent les unes des autres.
 
 ### 3.7. Tableau de bord et benchmark (paliers 2 et 3)
 
 **Tableau de bord** (`/admin`, lecture seule, même authentification) : toutes les entités côte à côte, avec leur période d'échanges, leurs jours actifs, leurs messages, le nombre de mots par réponse, la répartition de l'importance, leurs entrées de journal et ruminations, un histogramme d'activité et leur résumé de soi actuel.
 
-**Benchmark de distinction** (`python aegins.py benchmark`) : un classifieur bayésien naïf, en Python pur, tente de deviner quelle entité a écrit chaque texte. Il est validé en « leave-one-out », avec les prénoms masqués. Deux corpus (journal, réponses) sont testés en deux variantes : *tous les mots* et *style seul* (mots-outils). Les résultats sont enregistrés dans `data/benchmarks/` et affichés dans le tableau de bord.
+**Benchmark de distinction** (`python aegins.py benchmark`) : un classifieur bayésien naïf, en Python pur, tente de deviner quelle entité a écrit chaque texte. Il est validé en « leave-one-out », avec les prénoms masqués. Deux corpus (journal, réponses) sont testés en deux variantes : *tous les mots* et *style seul* (mots-outils). Les résultats sont enregistrés dans `data/benchmarks/` et affichés dans le tableau de bord. Deux compléments servent quand les entités ne sont pas comparables telles quelles :
+- **à effectif égal** : le même nombre de textes pour chacune, pour qu'une entité récente ne soit pas écrasée par les autres ;
+- **forme des réponses** : longueur médiane, part de silences et de réponses très courtes, que le classifieur ignore.
 
 ### 3.8. Organisation du dépôt (palier 4)
 
@@ -186,7 +190,9 @@ Tous les chemins partent de `config.RACINE` : on peut lancer les commandes depui
 - Rappel par association grâce au RAG sur le journal, avec garde-fous anti-cristallisation.
 - Rumination manuelle entre les sessions.
 - Bascule entre deux cerveaux (local / distant).
-- Bascule entre entités (Alice / Elise).
+- Bascule entre entités (Alice / Elise / Gloria).
+- Sœurs connues garanties à chaque message.
+- Sauvegarde et restauration des données privées (`python aegins.py sauvegarde`).
 - Accès depuis le téléphone sur le réseau local, avec authentification.
 - Bouton Journal sans doublon : rumination quand il n'y a rien de nouveau.
 - Tableau de bord `/admin` (lecture seule) comparant toutes les entités.
@@ -275,7 +281,7 @@ Seuil fixé à **0.55** : seules les associations fortes passent. Une question b
 
 **Problème :** cliquer plusieurs fois sur Journal faisait raconter plusieurs fois la même conversation (2 à 4 entrées à la même minute). Le résumé de soi, construit sur les 10 dernières entrées, en était sur-pondéré.
 
-**Solution :** l'entité mémorise le dernier message déjà raconté. S'il n'y a rien de nouveau, elle **rumine** au lieu de raconter à nouveau. Le bouton n'est jamais inutile, et c'est une première forme de vie entre les sessions.
+**Solution :** l'entité mémorise le dernier message déjà raconté. S'il n'y a rien de nouveau, elle **rumine** au lieu de raconter à nouveau. C'est une première forme de vie entre les sessions. Un clic de plus, sans nouvelle conversation, ne fait rien.
 
 ---
 
@@ -351,7 +357,7 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 - **Oubli progressif humain** : décroissance avec le temps, et rappel par association étendu aux anciennes conversations.
 - **Auto-modification de l'identité** : l'entité propose, Keogo valide.
 - **Une page par entité** au lieu d'un sélecteur.
-- **Naissance des quatre entités prévues** (Gloria, Isis, Neihm, Suz).
+- **Naissance des trois entités prévues** (Isis, Neihm, Suz).
 
 ### Long terme : perception et présence
 - **Reconnaissance d'image** : l'entité peut regarder une image qu'on lui partage, grâce à un modèle de vision local.
