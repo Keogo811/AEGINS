@@ -181,7 +181,7 @@ def ecrire_journal_du_jour():
             print(f"[rumination impossible : {e}]", flush=True)
             return False, f"Erreur : {e}"
         if not texte:
-            return False, "Rien de nouveau, et rien à ruminer."
+            return False, "Rien de nouveau depuis sa dernière pensée."
         _reindexer_journal()
         return True, "Rien de nouveau : elle a ruminé."
 
