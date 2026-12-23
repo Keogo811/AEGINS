@@ -41,11 +41,22 @@ def compter_entrees():
     with open(CHEMIN_JOURNAL, "r", encoding="utf-8") as f:
         return f.read().count("\n---\n")
     
-def dernieres_entrees(n=2):
+def _est_rumination(bloc):
+    return "[rumination]" in bloc.split("\n", 1)[0]
+
+
+def derniere_est_rumination():
+    """Vrai si la toute dernière entrée du journal est une rumination."""
+    return _est_rumination(dernieres_entrees(1))
+
+
+def dernieres_entrees(n=2, avec_ruminations=True):
     """Retourne les n dernières entrées du journal, du plus ancien au plus récent."""
     if not os.path.exists(CHEMIN_JOURNAL):
         return ""
     with open(CHEMIN_JOURNAL, "r", encoding="utf-8") as f:
         contenu = f.read()
     blocs = [b.strip() for b in contenu.split("\n---\n") if b.strip()]
+    if not avec_ruminations:
+        blocs = [b for b in blocs if not _est_rumination(b)]
     return "\n\n---\n\n".join(blocs[-n:])

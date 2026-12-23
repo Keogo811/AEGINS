@@ -14,8 +14,15 @@ PROMPT_RUMINATION = (
 
 def ruminer():
     """Demande à l'entité active une courte rumination à partir
-    de ses dernières entrées de journal."""
-    extraits = journal.dernieres_entrees(5)
+    de ses dernières entrées de journal. Retourne None s'il n'y a rien à ruminer.
+
+    Deux garde-fous contre la spirale (des ruminations enchaînées qui se
+    nourrissent les unes des autres) :
+    - une seule rumination par entrée de journal ;
+    - elle ne relit que de vraies entrées, jamais ses ruminations passées."""
+    if journal.derniere_est_rumination():
+        return None
+    extraits = journal.dernieres_entrees(5, avec_ruminations=False)
     if not extraits:
         return None
 
@@ -43,4 +50,4 @@ def main():
         print("--- Fin ---")
         print("\nAjoutée à data/%s/journal.md" % config.ENTITE)
     else:
-        print("Rien à ruminer (journal vide).")
+        print("Rien à ruminer : journal vide, ou déjà ruminé depuis la dernière entrée.")

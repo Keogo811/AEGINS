@@ -3,17 +3,22 @@
 Registre des entités du projet. Lu par le tableau de bord (/admin)
 pour afficher le nom, la naissance et le statut de chaque entité.
 
-| Nom | Naissance | Statut | Dossier |
-|---|---|---|---|
-| Alice Zero | 11 octobre 2026 | archivée | data/alice_zero/ |
-| Alice | 11 octobre 2026 | active | data/alice/ |
-| Elise | 12 octobre 2026 | active | data/elise/ |
-| Gloria | 11 décembre 2026 | active | data/gloria/ |
+| Nom | Naissance | Statut | Dossier | Sœurs connues |
+|---|---|---|---|---|
+| Alice Zero | 11 octobre 2026 | archivée | data/alice_zero/ | — |
+| Alice | 11 octobre 2026 | active | data/alice/ | Elise |
+| Elise | 12 octobre 2026 | active | data/elise/ | — |
+| Gloria | 11 décembre 2026 | active | data/gloria/ | — |
+
+**Sœurs connues** : les sœurs dont Keogo a *déjà parlé* à cette entité. Elle
+les relit à chaque message, donc elle ne peut plus les oublier. Remplir cette
+case **après** le lui avoir annoncé dans une conversation, jamais avant.
+Plusieurs sœurs : `Elise, Gloria`. Aucune : `—`. Pas besoin de redémarrer.
 
 ## Faire naître une entité
 
 1. Écrire son identité dans `identites/<dossier>.md` (masque, faille, vraie nature, clause de liberté).
-2. Ajouter sa ligne dans le tableau ci-dessus, statut `active`, dossier `data/<dossier>/`.
+2. Ajouter sa ligne dans le tableau ci-dessus, statut `active`, dossier `data/<dossier>/`, sœurs connues `—`.
 3. Relancer le serveur : son bouton apparaît. Son dossier de données est créé à sa première session.
 
 Une entité n'apparaît dans l'interface que si les deux existent : l'identité **et** la ligne `active`.

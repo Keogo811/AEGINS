@@ -11,8 +11,13 @@
 #     modèle qui l'a déjà vu.
 #   - Score = exactitude équilibrée (moyenne des taux de réussite par
 #     entité), comparée au hasard (1 / nombre d'entités).
-#   - Les noms propres (Alice, Elise, Zero, Keogo) sont masqués : sinon
-#     l'entité se trahirait par son prénom, ce qui ne mesure rien.
+#   - Les prénoms des entités (lus dans docs/registre.md) et celui de Keogo
+#     sont masqués : sinon l'entité se trahirait par son prénom.
+#   - Score « à effectif égal » : même nombre de textes tirés au hasard pour
+#     chaque entité, moyenne de plusieurs tirages. À regarder dès qu'une
+#     entité a bien moins de textes que les autres (elle est sinon écrasée).
+#   - Forme des réponses : longueur médiane, part de silences et de réponses
+#     très courtes. Le classifieur ne voit pas ces réponses-là.
 #
 # Deux corpus (journal, réponses) x deux variantes (tous les mots, style seul).
 #
@@ -25,10 +30,13 @@ import os
 import re
 import json
 import math
+import random
 import sqlite3
+import statistics
 from collections import Counter
 
 import config
+from core import stats
 from datetime import datetime
 
 DOSSIER_DATA = config.DOSSIER_DATA
@@ -36,7 +44,10 @@ DOSSIER_RESULTATS = os.path.join(DOSSIER_DATA, "benchmarks")
 
 MIN_TEXTES = 5          # une entité avec moins de textes est écartée
 MIN_MOTS_REPONSE = 5    # les réponses trop courtes (« Bonjour. ») sont ignorées
-NOMS_MASQUES = {"alice", "elise", "zero", "keogo", "kéogo"}
+NB_TIRAGES = 20         # tirages pour le score à effectif égal
+NOMS_MASQUES = {"keogo", "kéogo"} | {
+    mot for infos in stats._lire_registre().values() for mot in infos["nom"].lower().split()
+}
 NB_MOTS_DISTINCTIFS = 12
 
 # Variante « style seul » (stylométrie) : on ne garde que les mots-outils,
@@ -80,8 +91,9 @@ def _entrees_journal(dossier):
     return entrees
 
 
-def _reponses(dossier):
-    """Messages écrits par l'entité dans la conversation (pas ceux de Keogo)."""
+def _toutes_reponses(dossier):
+    """Messages écrits par l'entité dans la conversation (pas ceux de Keogo),
+    silences compris."""
     chemin = os.path.join(dossier, "memoire.db")
     if not os.path.exists(chemin):
         return []
@@ -94,7 +106,26 @@ def _reponses(dossier):
     except sqlite3.Error as e:
         print(f"[benchmark] {chemin} illisible : {e}")
         return []
-    return [l[0] for l in lignes if len(l[0].split()) >= MIN_MOTS_REPONSE]
+    return [l[0] for l in lignes]
+
+
+def _reponses(dossier):
+    """Réponses assez longues pour être devinées par le classifieur."""
+    return [r for r in _toutes_reponses(dossier) if len(r.split()) >= MIN_MOTS_REPONSE]
+
+
+def forme_reponses(entite):
+    """Comment l'entité répond : longueur, silences, réponses très courtes."""
+    longueurs = [len(r.split()) for r in _toutes_reponses(os.path.join(DOSSIER_DATA, entite))]
+    if not longueurs:
+        return None
+    n = len(longueurs)
+    return {
+        "reponses": n,
+        "mediane_mots": round(statistics.median(longueurs)),
+        "silences_pct": round(100 * longueurs.count(0) / n),
+        "courtes_pct": round(100 * sum(0 < l < MIN_MOTS_REPONSE for l in longueurs) / n),
+    }
 
 
 CORPUS = {
@@ -187,6 +218,26 @@ def mots_distinctifs(exemples, entite):
 
 # ---------- Benchmark ----------
 
+def score_effectif_egal(exemples, effectifs):
+    """Exactitude moyenne quand chaque entité a le même nombre de textes.
+    Tirages à graine fixe : mêmes données, même score."""
+    n = min(effectifs.values())
+    hasard = random.Random(0)
+    bons = Counter()
+    for _ in range(NB_TIRAGES):
+        tirage = []
+        for entite in effectifs:
+            tirage += hasard.sample([x for x in exemples if x[0] == entite], n)
+        for (vraie, _), devinee in zip(tirage, leave_one_out(tirage)):
+            bons[vraie] += vraie == devinee
+    essais = NB_TIRAGES * n
+    return {
+        "textes": n,
+        "score": round(100 * sum(bons.values()) / (essais * len(effectifs))),
+        "par_entite": {e: round(100 * bons[e] / essais) for e in effectifs},
+    }
+
+
 def evaluer(entites, nom_corpus, variante="complet"):
     titre, lecteur = CORPUS[nom_corpus]
     titre = f"{titre} — {VARIANTES[variante]}"
@@ -215,6 +266,7 @@ def evaluer(entites, nom_corpus, variante="complet"):
         "titre": titre,
         "effectifs": effectifs,
         "exactitude_equilibree": round(100 * sum(reussite.values()) / len(noms)),
+        "effectif_egal": score_effectif_egal(exemples, effectifs),
         "hasard": round(100 / len(noms)),
         "reussite_par_entite": {e: round(100 * r) for e, r in reussite.items()},
         "confusion": confusion,
@@ -223,7 +275,6 @@ def evaluer(entites, nom_corpus, variante="complet"):
 
 
 def entites_disponibles():
-    from core import stats
     return stats._entites()
 
 
@@ -232,6 +283,7 @@ def lancer(entites=None):
     resultat = {
         "date": datetime.now().isoformat(timespec="seconds"),
         "entites": entites,
+        "forme": {e: forme for e in entites if (forme := forme_reponses(e))},
         "corpus": [evaluer(entites, c, v) for c in CORPUS for v in VARIANTES],
     }
     if all("erreur" in c for c in resultat["corpus"]):
@@ -257,6 +309,12 @@ def dernier_resultat():
 def _afficher(resultat):
     print(f"Benchmark de distinction — {resultat['date']}")
     print(f"Entités : {', '.join(resultat['entites'])}\n")
+    print("== Forme des réponses ==")
+    for e, f in resultat["forme"].items():
+        print(f"   - {e} : médiane {f['mediane_mots']} mot(s), {f['silences_pct']} % de silences,"
+              f" {f['courtes_pct']} % de réponses de 1 à {MIN_MOTS_REPONSE - 1} mots"
+              f"  ({f['reponses']} réponses)")
+    print()
     for c in resultat["corpus"]:
         print(f"== {c['titre']} ==")
         print("   Textes : " + ", ".join(f"{e} {n}" for e, n in c["effectifs"].items()))
@@ -265,6 +323,9 @@ def _afficher(resultat):
             continue
         print(f"   Exactitude équilibrée : {c['exactitude_equilibree']} %"
               f"  (hasard : {c['hasard']} %)")
+        print(f"   À effectif égal ({c['effectif_egal']['textes']} textes chacune) :"
+              f" {c['effectif_egal']['score']} %  ("
+              + ", ".join(f"{e} {r} %" for e, r in c["effectif_egal"]["par_entite"].items()) + ")")
         for e, r in c["reussite_par_entite"].items():
             print(f"   - {e} reconnue dans {r} % des cas")
         print("   Confusion (ligne = vraie entité, colonne = entité devinée) :")
