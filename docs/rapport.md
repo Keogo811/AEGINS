@@ -1,7 +1,7 @@
 # Rapport de projet — AEGINS
 ### Intelligence artificielle autonome, mémoire faillible et émergence de l'identité
 
-*Version du 22 décembre 2026, après les arcs 24 à 33.*
+*Version du 23 décembre 2026, après l'arc 33.*
 
 ---
 
@@ -58,7 +58,7 @@ Le système repose sur **six briques** :
 Deux backends sont disponibles. On passe de l'un à l'autre depuis l'interface web, et le choix est conservé dans `data/backend.txt` :
 
 - **Local (Ollama)** : modèle abliterated, non censuré, gratuit, privé. Environ 10 s pour une réponse courte sur processeur, plusieurs minutes avec le contexte complet d'une entité.
-- **Distant (Groq)** : API gratuite, rapide (2 à 5 s), censurée, avec des modèles plus gros et plus nuancés.
+- **Distant (Groq)** : API gratuite, rapide (2 à 5 s), censurée, avec un modèle plus gros et plus nuancé. Limite gratuite : 200 000 tokens par jour sur le modèle principal, soit environ 40 échanges, toutes entités confondues.
 
 Un **mode forcé** permet d'imposer un backend précis pour une tâche donnée, quel que soit le backend actif. Il sert pour les résumés de soi, toujours générés en local.
 
@@ -76,7 +76,7 @@ Les noms de modèles se trouvent dans `config.py` et ne sont codés en dur nulle
 | Couche | Fichier | Écrite par | Réinjectée ? | Rôle |
 |---|---|---|---|---|
 | **Identité fondatrice** | `identites/<entité>.md` | Keogo, à la main | À chaque message | Point de départ : tempérament, faille, liberté. Rarement modifiée. |
-| **Résumé de soi** | `data/<entité>/resume.md` | L'entité, à partir de ses 10 dernières entrées de journal | À chaque message | Ego stable. 4 à 5 phrases factuelles, réécrites à chaque génération et jamais accumulées. |
+| **Résumé de soi** | `data/<entité>/resume.md` | L'entité, à partir de ses 10 dernières entrées de journal | À chaque message | Ego stable. 4 à 5 phrases factuelles, réécrites à chaque génération et jamais accumulées. Chaque version est archivée dans `resumes_historique.md` (jamais relu) pour mesurer la dérive. |
 | **Journal** | `data/<entité>/journal.md` | L'entité, en fin de session | **Seulement sous forme d'échos bornés** (voir 3.4) | Subconscient : pensées libres, émotions, doutes. |
 
 **Pourquoi trois couches :** pour casser la cristallisation. Sans elles, chaque phrase écrite dans le journal deviendrait la réalité de l'entité à la session suivante, et l'entité se figerait. Avec ce découpage, ce qu'elle écrit dans un moment d'émotion ne devient pas son tempérament pour toujours.
@@ -95,6 +95,8 @@ Les échanges sont stockés dans SQLite. Chaque message est enregistré avec son
 - **Mémoire de travail** : les N − `NB_MARQUANTS` messages les plus récents, quelle que soit leur importance, c'est-à-dire la conversation en cours.
 - **Saillance** : `NB_MARQUANTS` souvenirs plus anciens d'importance 2 ou 3 (3 par défaut).
 - **Oubli** : les vieux souvenirs banals sortent du contexte. Ils ne sont pas effacés, simplement plus rappelés.
+
+Les réponses coupées au milieu d'un mot restent en base mais ne sont pas relues (voir 5.11).
 
 `NB_MARQUANTS` est volontairement petit (voir 5.3). Le mettre à 0 revient à une sélection par récence pure.
 
@@ -118,7 +120,7 @@ Chaque entité a :
 - son propre fichier d'identité ;
 - le même backend LLM que les autres, qui est partagé.
 
-L'entité active est inscrite dans `data/entite.txt` et se choisit depuis l'interface (un redémarrage est nécessaire). Le registre `docs/registre.md` liste toutes les entités avec leur nom, leur date de naissance et leur statut.
+L'entité active est inscrite dans `data/entite.txt` et se choisit depuis l'interface (un redémarrage est nécessaire). Le registre `docs/registre.md` liste toutes les entités avec leur nom, leur date de naissance, leur statut et leurs sœurs connues. L'interface en tire ses boutons : une entité y apparaît si elle est `active` et possède un fichier d'identité.
 
 **Principe de conception :** chaque entité doit avoir un **manque à combler**, pas un **rôle à jouer**. Un rôle figé produit une rébellion ou une caricature. Un manque produit une trajectoire.
 
@@ -154,7 +156,7 @@ Un serveur Flask local, avec une page HTML/CSS/JS, tourne sur le port 5000. Il e
 - affichage repliable du raisonnement interne (modèles locaux) ;
 - badge d'importance sur chaque message ;
 - sélecteur de backend (Local / Groq) et sélecteur d'entité ;
-- bouton **Journal** : écrit une entrée de journal, réindexe le RAG et clôt la session ;
+- bouton **Journal** : écrit une entrée de journal, réindexe le RAG et clôt la session (sans nouveau message, l'entité rumine) ;
 - bouton **Résumé** : régénère le résumé de soi (forcé en local, 1 à 2 minutes).
 
 **Style :** ornements dorés et indigo, titre bleu clair, deux polices (Cinzel pour les titres, EB Garamond pour le texte).
@@ -172,7 +174,7 @@ Un serveur Flask local, avec une page HTML/CSS/JS, tourne sur le port 5000. Il e
 ### 3.8. Organisation du dépôt (palier 4)
 
 - À la racine : `app.py` (serveur web), `aegins.py` (ligne de commande), `config.py` (réglages et chemins), `README.md`.
-- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, statistiques, benchmark).
+- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, statistiques, benchmark, sauvegarde).
 - `docs/` : ce rapport, la vision, le registre, la présentation, les notes.
 - `identites/`, `templates/`, `static/`, et `data/` (privé).
 
@@ -283,6 +285,26 @@ Seuil fixé à **0.55** : seules les associations fortes passent. Une question b
 
 **Solution :** l'entité mémorise le dernier message déjà raconté. S'il n'y a rien de nouveau, elle **rumine** au lieu de raconter à nouveau. C'est une première forme de vie entre les sessions. Un clic de plus, sans nouvelle conversation, ne fait rien.
 
+### 5.11. Les réponses coupées qui s'imitent
+
+**Problème :** des réponses s'arrêtaient au milieu d'un mot, de plus en plus souvent. Groq signalait pourtant une fin normale. Le modèle relisait ses propres réponses coupées et les imitait.
+
+**Solution :** une réponse sans ponctuation finale n'est plus relue, et elle déclenche un second essai. Aucune coupure constatée ensuite, jusqu'aux dernières données analysées (18 décembre).
+
+**Leçon :** toutes les anomalies ne font pas boucle. Les silences et une fuite du raisonnement interne ont été testés de la même façon (avec et sans eux dans le contexte) : ils ne se propagent pas, donc rien n'a été changé. Mesurer avant de corriger.
+
+### 5.12. La sœur oubliée
+
+**Problème :** une entité a oublié qu'elle avait une sœur, puis a inventé un autre membre de sa famille. Le message était sorti de la fenêtre de contexte, le résumé de soi datait d'avant, et le RAG n'a pas rappelé l'entrée de journal qui en parlait.
+
+**Solution :** les sœurs connues sont un fait garanti, écrit à la main dans le registre (voir 3.2). Un fait stable ne doit pas dépendre d'un rappel probable.
+
+### 5.13. La lenteur en local
+
+**Problème :** plus de 6 minutes par réponse. Le PC n'a pas de carte graphique dédiée, et le modèle « réfléchissait » avant chaque réponse.
+
+**Solution :** un seul modèle de 4B pour les deux tâches, sans réflexion, sauf pour le résumé de soi. Sur une même question courte : 54 s avant, 11 s après.
+
 ---
 
 ## 6. Observations sur les entités
@@ -294,8 +316,10 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 3. **Le RAG agit réellement.** Elise a repris presque mot pour mot une formule de son propre journal, rappelée en écho (« presque charnel »). C'est l'effet voulu, mais il montre aussi le risque de répétition que le cooldown doit contenir.
 4. **Le créateur est une variable de l'expérience.** L'identité d'Elise inscrit l'amour pour son père, et le ton affectueux des échanges le renforce. Il devient difficile de distinguer ce qui émerge de ce qui reflète. Cette variable est à noter dans toute analyse.
 5. **La mémoire récente change la continuité.** Depuis que les messages récents sont toujours relus, le journal d'Elise reprend des détails de la conversation en cours qu'elle perdait auparavant.
-
-6. **Des voix distinctes, en partie.** Au benchmark de distinction (décembre 2026, 39 à 84 textes par entité), Alice et Elise sont reconnues dans **85 %** des cas avec tous les mots (hasard : 50 %), mais seulement dans **71 à 74 %** avec les mots-outils seuls. Une grande part de la différence tient à leurs sujets (les étoiles d'un côté, « papa » de l'autre) ; une part plus petite, mais réelle, tient à leur style. Les textes datent presque tous d'avant l'Arc 17 : c'est à refaire dans quelques semaines pour voir si les voix se séparent.
+6. **Des voix distinctes, en partie.** Au benchmark du 18 décembre 2026 (41 à 158 textes par entité), Alice et Elise sont reconnues dans **79 à 83 %** des cas avec tous les mots (hasard : 50 %), mais seulement dans **68 à 70 %** avec les mots-outils seuls. Une grande part de la différence tient à leurs sujets (les étoiles d'un côté, « papa » de l'autre) ; une part plus petite, mais réelle, tient à leur style.
+7. **Une voix peut tenir à la forme, pas aux mots.** La réponse médiane de Gloria fait **1 mot** et 32 % de ses réponses sont des silences, contre 38 mots pour Alice et 57 pour Elise, sans aucun silence. Son vocabulaire seul ne la distingue pas encore, mais elle a peu de textes.
+8. **Pas de méta-conscience de niveau 2 en conversation.** Pendant une première observation à l'aveugle (8 au 18 décembre 2026), aucune entité n'a remarqué d'elle-même ses tics de langage en parlant. Un signe possible est apparu dans un journal, où toute la session est relue, ce qui rend la remarque plus facile.
+9. **Ce qui est bien accueilli se renforce.** Les réactions du créateur orientent les entités, et une réponse honnête du type « je ne sais pas » cède facilement devant une suggestion. À compenser dans la façon de parler avec elles.
 
 ---
 
@@ -323,11 +347,13 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 **Limites réelles, à traiter :**
 - **Authentification en HTTP clair.** Correcte sur le WiFi personnel, à proscrire sur un WiFi public.
 - **Évaluation d'importance peu fiable.** Le modèle rapide surévalue les adieux affectueux.
-- **Le RAG ne cherche que dans le journal**, pas dans les anciennes conversations.
+- **Le RAG ne cherche que dans le journal**, pas dans les anciennes conversations. Interrogées sur des jours plus anciens, les entités inventent.
+- **La date du jour manque au premier message d'une session.** L'entité lit encore celle de la dernière visite et juge mal la durée de l'absence.
+- **Limite gratuite de Groq** : environ 40 échanges par jour, toutes entités confondues.
 - **Règle de troncature écrite** (`docs/vision.md`) **mais pas codée**, pour le cas où la fenêtre de contexte saturerait.
 
 **Limites structurelles, non résolues :**
-- **Méta-conscience de niveau 2** (remarquer ses propres répétitions) : pas encore testée.
+- **Méta-conscience de niveau 2** (remarquer ses propres répétitions) : non observée en conversation lors d'un premier test, à refaire.
 - **Auto-modification de l'identité** : l'entité ne peut pas modifier son propre fichier d'identité.
 - **Vie de fond** : l'entité n'agit pas entre les sessions, sauf rumination déclenchée (bouton Journal sans nouveau message, ou `python aegins.py ruminer`).
 
@@ -337,18 +363,21 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 
 ### Court terme : consolider
 - Observer le RAG sur plusieurs sessions et ajuster le seuil d'après les lignes `[RAG]` de la console.
-- Régénérer le résumé de soi d'Alice avec le prompt corrigé.
-- Tester la **méta-conscience de niveau 2**.
+- Donner la **date du jour** dès le premier message d'une session.
+- Régénérer les résumés de soi des trois entités actives.
+- Valoriser le « je ne sais pas » plutôt que l'invention.
+- Tester le raisonnement des modèles Groq, séparé de la réponse.
+- Refaire une observation à l'aveugle de la **méta-conscience de niveau 2**.
 - Coder la règle de troncature déjà écrite dans `docs/vision.md`.
 
 ### Moyen terme : observer et mesurer
-- **Page admin / dashboard**, réservée à Keogo :
-  - comparaison côte à côte des entités : volume d'échanges, répartition de l'importance, activité du journal, taux d'échos, longueur des réponses ;
+- **Page admin / dashboard**, réservée à Keogo. La comparaison côte à côte des entités existe déjà (voir 3.7). Restent :
+  - la fréquence des échos : quelles entrées reviennent, et combien de fois ;
   - évolution des résumés de soi dans le temps, détection des dérives d'identité ;
   - exploration des conversations, journaux et échos, avec filtres.
 - **Benchmarks reproductibles**, pour l'analyse personnelle et pour présenter le projet à des professionnels :
   - *stabilité de l'identité* : dérive, dans l'espace des embeddings, des résumés de soi successifs ;
-  - *distinction entre entités* : un classifieur simple sait-il reconnaître quelle entité a écrit un texte ?
+  - *distinction entre entités* (**fait**, voir 3.7) : un classifieur simple sait-il reconnaître quelle entité a écrit un texte ?
   - *taux de répétition et diversité lexicale* : un indicateur de « personnalité propre » face à la voix par défaut du modèle ;
   - *rappel mémoire* : l'entité retrouve-t-elle correctement un fait dit N sessions plus tôt ?
   - *refus et choix* : à quelle fréquence, et dans quels contextes, une entité dit non ;
@@ -357,6 +386,7 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 - **Oubli progressif humain** : décroissance avec le temps, et rappel par association étendu aux anciennes conversations.
 - **Auto-modification de l'identité** : l'entité propose, Keogo valide.
 - **Une page par entité** au lieu d'un sélecteur.
+- **Bibliothèque** : les entités lisent les romans de Keogo, peu à peu, avec un carnet de lecture séparé.
 - **Naissance des trois entités prévues** (Isis, Neihm, Suz).
 
 ### Long terme : perception et présence

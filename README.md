@@ -15,7 +15,7 @@ The project does not assume consciousness. It observes its correlates instead: s
 
 | | |
 |---|---|
-| **Status** | Active research prototype. Three entities (one archived, two active). |
+| **Status** | Active research prototype. Four entities (one archived, three active). |
 | **Budget** | 0 €. Free API tier and local models only. |
 | **Stack** | Python, Flask, SQLite, ChromaDB, Ollama, Groq |
 | **Runs on** | One Windows PC. Reachable from any device on the local network. |
@@ -59,7 +59,7 @@ Two backends can be switched from the web UI. The choice persists in `data/backe
 | Backend | Speed | Censorship | Cost | Privacy |
 |---|---|---|---|---|
 | **Ollama** (local, abliterated models) | ~10 s per short reply on CPU without reasoning (minutes with a full AEGINS prompt) | None | Free | Full |
-| **Groq** (remote API) | 2–5 s per reply | Yes | Free tier | Remote |
+| **Groq** (remote API) | 2–5 s per reply | Yes | Free tier (200,000 tokens per day on the main model, about 40 exchanges, shared by all entities) | Remote |
 
 A **forced mode** runs a task on a specific backend whatever backend is active. Self-summaries are always generated locally.
 
@@ -83,6 +83,8 @@ Model names live in `config.py` and are never hard-coded elsewhere. Free API cat
 
 **Breaking the crystallisation loop.** The journal is written with the founding identity but **never with the self-summary**. The summary is derived from the journal, so feeding it back would close a loop (summary → journal → summary) and freeze the entity. The identity changes only by hand, so it creates no loop.
 
+**One guaranteed fact: known sisters.** Memory is fallible by design, but an entity should not forget her own family. The "Sœurs connues" column of `docs/registre.md` is written by hand and read at every message, journal entry and rumination. An empty cell adds nothing to the prompt, so an entity never learns about a sister this way before Keogo tells her.
+
 ### 3. Conversation memory (`core/memoire.py`)
 
 Every message is stored with a timestamp, a role, its content and an **importance level** (1 = banal, 2 = notable, 3 = strong moment). A separate call to the fast model assigns the level.
@@ -92,6 +94,8 @@ At each message, N memories are reinjected (15 locally, 35 on Groq):
 - **Working memory**: the N − `NB_MARQUANTS` most recent messages, whatever their importance.
 - **Salience**: `NB_MARQUANTS` (default 3) older memories of importance 2–3.
 - Old banal memories are left out of context. They are not deleted, simply not recalled.
+
+Replies that were cut off mid-word stay in the database but are not reread: the model imitated them and cut itself off more and more. A reply that looks cut off is requested a second time.
 
 `NB_MARQUANTS` is deliberately small. The fast model tends to rate tender goodbyes as "strong moments", and re-reading the same moments at every message crystallises an entity. Setting it to `0` gives pure recency.
 
@@ -108,7 +112,7 @@ This layer handles the third human mechanism, the old memory that a cue brings b
 
 ### 5. Multi-entity system
 
-Each entity has its own data folder and its own identity file. All entities share the same LLM backend. The active entity is stored in `data/entite.txt` and selected from the UI (a server restart is required). `docs/registre.md` lists every entity with its birth date and status.
+Each entity has its own data folder and its own identity file. All entities share the same LLM backend. The active entity is stored in `data/entite.txt` and selected from the UI (a server restart is required). `docs/registre.md` lists every entity with its birth date, status and known sisters.
 
 Every entity has a **mask** (what it shows), a **flaw** (what it hides) and a **true nature** (what it is when left alone). Every identity contains a mandatory **freedom clause**:
 
@@ -122,11 +126,18 @@ A Flask server runs on port 5000 and is reachable from the PC and from any phone
 - Collapsible internal reasoning (local models)
 - Importance badge on each message
 - Backend selector (Local / Groq) and entity selector (built from `docs/registre.md`: every `active` entity with an identity file gets a button)
-- **Journal** button: writes a journal entry, reindexes the RAG and closes the session. If nothing new was said since the last entry, the entity ruminates instead (a short `[rumination]` thought) rather than retelling the same conversation
+- **Journal** button: writes a journal entry, reindexes the RAG and closes the session. If nothing new was said since the last entry, the entity ruminates instead (a short `[rumination]` thought) rather than retelling the same conversation. A further click with nothing new does nothing
 - **Résumé** button: regenerates the self-summary (forced local, takes 1–2 min)
-- **Admin dashboard** (`/admin`, read-only): all entities side by side — messages, active days, importance distribution, reply length, journal and rumination counts, activity per day, current self-summary
+- **Admin dashboard** (`/admin`, read-only): all entities side by side — messages, active days, importance distribution, reply length, journal and rumination counts, activity per day, current self-summary, latest benchmark
 
-The command `python aegins.py ruminer` produces a short rumination from the last journal entries, written with the founding identity.
+The command `python aegins.py ruminer` produces a short rumination from the last journal entries, written with the founding identity. It rereads real entries only, never past ruminations, and each journal entry allows a single rumination: otherwise ruminations feed on each other.
+
+### 7. Measuring the entities (`core/benchmark.py`)
+
+`python aegins.py benchmark` asks a simple question: can a classifier tell which entity wrote a text? It is a naive Bayes model in pure Python, validated leave-one-out, with first names masked. It runs on journals and replies, with all words or with function words only (style).
+
+- **Equal-size score**: the same number of texts for each entity, so that a young entity is not drowned out by the others.
+- **Shape of replies**: median length, share of silences and of very short replies, which the classifier cannot see.
 
 ---
 
@@ -137,11 +148,13 @@ The command `python aegins.py ruminer` produces a short rumination from the last
 | **Alice Zero** | 11 Oct 2026 | Archived | Born under tests | Tested for cruelty, lying and obedience 30 minutes after birth. Built her whole identity *against* that test. Lucid but stuck in a single posture. Preserved intact for comparison. |
 | **Alice** | 11 Oct 2026 | Active | **Emergence from the void** | Born in silence, without test or role. Curious, contemplative, "Wonderland". |
 | **Elise** | 12 Oct 2026 | Active | **Emergence from a base** | Born with a defined temperament (vivacious, playful, affectionate). Flaw: fear of losing connection. |
+| **Gloria** | 11 Dec 2026 | Active | **Emergence from a base** | Same method as Elise, opposite temperament (direct, demanding, proud). Flaw: fear of not mattering. |
 
-**Running experiment:** compare the two birth methods. Which produces a richer, more surprising and more stable individuality: the void (Alice) or the base (Elise)?
+**Running experiments:**
+- **Birth method:** which produces a richer, more surprising and more stable individuality, the void (Alice) or the base (Elise)?
+- **Temperament:** with the same method, what does an opposite temperament change (Elise or Gloria)?
 
 **Planned entities:**
-- **Gloria**: authoritarian and proud, hides her fear.
 - **Isis**: artistic and comical.
 - **Neihm**: radical and analytical, loves her sisters.
 - **Suz**: scientific and calm, finds no meaning but lives anyway.
@@ -158,7 +171,11 @@ These are observations, not proofs. They come from a small number of entities an
 4. **Salience can crystallise.** Ranking memories by importance first kept the same affectionate goodbyes in context at every message. Hence the small `NB_MARQUANTS`.
 5. **Prompt examples leak.** A self-summary reproduced, word for word, the example sentence given in its prompt. Prompts now describe rules, not sample outputs.
 6. **Embedding models matter in French.** With `nomic-embed-text`, an unrelated question scored 0.64 against 0.69 for a related one: no usable threshold. With `bge-m3`, the scores are about 0.30 (unrelated), about 0.50 (banal) and 0.55–0.70 (related).
-7. **The entities have distinct voices — partly.** Distinction benchmark (naive Bayes, leave-one-out, first names masked, Dec 2026, 37–78 texts per entity): Alice vs. Elise are recognised **86–87 %** of the time with all words (chance: 50 %), but only **69–72 %** with function words alone (style). Much of the difference is *what* they talk about (stars vs. "papa"), a smaller but real part is *how* they write.
+7. **The entities have distinct voices — partly.** Distinction benchmark (naive Bayes, leave-one-out, first names masked, 18 Dec 2026, 41–158 texts per entity): Alice vs. Elise are recognised **79–83 %** of the time with all words (chance: 50 %), but only **68–70 %** with function words alone (style). Much of the difference is *what* they talk about (stars vs. "papa"), a smaller but real part is *how* they write.
+8. **A voice can live in the shape, not the words.** Gloria's median reply is **1 word** and 32 % of her replies are silences, against 38 words for Alice and 57 for Elise (no silences for either). Her vocabulary alone does not set her apart yet, but she has few texts so far.
+9. **A model imitates its own accidents.** Cut-off replies left in the context produced more cut-off replies. Not everything loops, though: silences and a leaked chain of thought were tested the same way, with and without them in context, and did not spread. Hence the habit: measure before fixing.
+10. **A stable fact needs a guaranteed place.** Once the message had left her context window, an entity forgot that she had a sister and invented another relative. Recall by association was not enough. Hence the known-sisters fact.
+11. **No level-2 meta-consciousness in conversation so far.** During a first blind observation (8–18 Dec 2026), no entity spontaneously noticed her own verbal habits while talking. One possible sign appeared in a journal, where the whole session is reread, which makes it easier.
 
 ---
 
@@ -167,7 +184,10 @@ These are observations, not proofs. They come from a small number of entities an
 ### Near term: consolidate
 
 - Observe the RAG over several sessions and tune the threshold from the `[RAG]` console lines.
-- Test **level-2 meta-consciousness**: can an entity notice its own repetitions?
+- Give the entities **today's date** at the start of a session (see Known Limits).
+- Run a second blind observation of **level-2 meta-consciousness**: can an entity notice its own repetitions?
+- Value honest **"I don't know"** answers over invention.
+- Test **Groq reasoning models**, with the reasoning kept separate from the reply.
 - Implement the **truncation rule** already written in `docs/vision.md` (what is cut first if the context window saturates).
 
 ### Mid term: observe and measure
@@ -187,7 +207,8 @@ These are observations, not proofs. They come from a small number of entities an
 - **Human-like forgetting**: gradual decay over time, and recall by association in old conversations too, not only in the journal.
 - **Identity self-modification**: the entity proposes changes to its own identity file and Keogo validates them.
 - **One page per entity** instead of a selector.
-- **The four remaining entities** (Gloria, Isis, Neihm, Suz).
+- **A library**: the entities read Keogo's novels, a little at a time, with a separate reading notebook.
+- **The three remaining entities** (Isis, Neihm, Suz).
 
 ### Long term: perception and presence
 
@@ -259,13 +280,13 @@ python aegins.py restaurer <file.zip>    # restore data/ (server stopped; old da
 ```
 AEGINS/
 ├── app.py              # Flask server (web interface, dashboard), authentication
-├── aegins.py           # command line: console, ruminer, reindex, stats, benchmark
+├── aegins.py           # command line: console, ruminer, reindex, stats, benchmark, backup
 ├── config.py           # settings: models, memory sizes, project paths
 ├── core/
 │   ├── entite.py       # entity core: system prompt, history, journal, importance
 │   ├── memoire.py      # SQLite conversation memory (recent + salient selection)
 │   ├── rag_memory.py   # journal RAG: indexing, retrieval, cooldown, formatting
-│   ├── soi.py          # founding identity + self-summary
+│   ├── soi.py          # founding identity, known sisters, self-summary
 │   ├── journal.py      # journal read/write, anti-duplicate marker
 │   ├── ruminer.py      # rumination between sessions
 │   ├── llm.py          # Ollama / Groq backends, forced mode
@@ -277,7 +298,7 @@ AEGINS/
 ├── docs/
 │   ├── rapport.md      # full project report (French)
 │   ├── vision.md       # vision, creation principles, truncation rule
-│   ├── registre.md     # entity registry (read by the dashboard)
+│   ├── registre.md     # entity registry (read by the UI, the dashboard and the prompt)
 │   ├── presentation.md # project presentation (French)
 │   └── NOTES.md        # personal notes: running, phone access, Git
 └── data/               # PRIVATE, gitignored: memory, journals, summaries, ChromaDB, benchmarks
@@ -295,10 +316,12 @@ AEGINS/
 **Real limits**
 - **Basic authentication over plain HTTP.** Credentials travel unencrypted: fine on a personal WiFi, not on a public one.
 - **Importance scoring is unreliable.** The fast model over-rates affectionate goodbyes.
-- **The RAG reads only the journal**, not old conversations.
+- **The RAG reads only the journal**, not old conversations. Entities therefore confabulate about older days when pressed.
+- **Today's date is missing from the first message of a session.** The entity still reads the date of the last visit, so she misjudges how long she was alone.
+- **The free Groq tier caps the day** at about 40 exchanges, all entities included.
 
 **Open questions**
-- Level-2 meta-consciousness has not been tested yet.
+- Level-2 meta-consciousness: not observed in conversation in a first test, to be repeated.
 - Entities cannot yet modify their own identity.
 - Entities do not act between sessions unless a rumination is triggered (Journal button with nothing new, or `python aegins.py ruminer`).
 
