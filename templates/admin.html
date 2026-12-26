@@ -4,31 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AEGINS — Tableau de bord</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <link rel="icon" href="/static/icone.svg">
     <link rel="stylesheet" href="/static/style.css">
     <style>
         /* Styles propres au tableau de bord (la page de conversation n'est pas touchée). */
-        body { font-size: 17px; }
+        body { font-size: 17px; background: linear-gradient(var(--fond-haut), var(--fond) 40rem) no-repeat var(--fond); }
         .admin { position: relative; z-index: 1; max-width: 1150px; width: 100%; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
         .admin-entete { text-align: center; border-bottom: 1px solid rgba(201,169,97,0.28); padding-bottom: 1.5rem; margin-bottom: 2rem; }
-        .admin-entete h1 { font-family: 'Cinzel', serif; font-weight: 600; color: var(--alice-bleu); letter-spacing: 0.12em; font-size: 2rem; }
+        .admin-entete h1 { font-family: Fell, Georgia, serif; font-weight: 400; color: var(--or-clair); font-size: 2.6rem; }
         .admin-entete p { color: var(--texte-doux); font-style: italic; }
         .admin-entete a { color: var(--or-clair); }
-        h2 { font-family: 'Cinzel', serif; color: var(--or); font-weight: 400; letter-spacing: 0.08em; font-size: 1.2rem; margin: 2.2rem 0 0.9rem; }
+        h2 { font-family: Fell, Georgia, serif; color: var(--or); font-weight: 400; font-size: 1.7rem; margin: 2.6rem 0 0.9rem; }
         .tableau-wrap { overflow-x: auto; }
         table { border-collapse: collapse; width: 100%; background: var(--carte); border: 1px solid var(--bordure); }
         th, td { padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--bordure); text-align: right; white-space: nowrap; }
         th:first-child, td:first-child { text-align: left; color: var(--texte-doux); }
-        thead th { font-family: 'Cinzel', serif; font-weight: 400; color: var(--texte); }
+        thead th { font-family: Fell, Georgia, serif; font-weight: 400; color: var(--texte); }
         .chiffre { font-variant-numeric: tabular-nums; }
         .actif { font-size: 0.75rem; color: var(--fond); background: var(--jaune-dore); border-radius: 3px; padding: 0 0.35rem; margin-left: 0.3rem; vertical-align: middle; }
         .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.2rem; }
-        .carte { background: var(--carte); border: 1px solid var(--bordure); border-top: 3px solid var(--couleur, var(--or)); padding: 1.1rem 1.2rem; }
-        .carte h3 { font-family: 'Cinzel', serif; font-weight: 600; color: var(--couleur, var(--or)); letter-spacing: 0.06em; }
+        .carte { background: var(--carte); border: 1px solid var(--bordure); padding: 1.1rem 1.2rem; }
+        .carte h3 { font-family: Fell, Georgia, serif; font-weight: 400; font-size: 1.9rem; line-height: 1.1; color: var(--couleur, var(--or)); }
+        .portrait { position: relative; height: 300px; margin: -1.1rem -1.2rem 0.6rem; overflow: hidden; background: radial-gradient(70% 80% at 50% 45%, color-mix(in srgb, var(--couleur, var(--or)) 22%, transparent), transparent); }
         .carte .sous-titre { color: var(--texte-doux); font-size: 0.9rem; margin-bottom: 0.8rem; }
-        .carte h4 { font-weight: 500; color: var(--texte-doux); font-size: 0.9rem; margin: 0.9rem 0 0.35rem; text-transform: uppercase; letter-spacing: 0.06em; }
+        .carte h4 { font-weight: 500; color: var(--texte-doux); font-size: 0.9rem; margin: 0.9rem 0 0.35rem; }
         .barre-importance { display: flex; height: 14px; border-radius: 3px; overflow: hidden; background: var(--bordure); }
         .barre-importance span { display: block; height: 100%; }
         .imp-1 { background: #5a5470; } .imp-2 { background: var(--indigo-clair); } .imp-3 { background: var(--jaune-dore); }
@@ -41,7 +40,8 @@
         .vide { color: var(--texte-doux); font-style: italic; }
         /* Une couleur fixe par entité (les futures entités prennent l'or par défaut). */
         .entite-alice { --couleur: var(--alice-bleu); }
-        .entite-elise { --couleur: var(--jaune-dore); }
+        .entite-elise { --couleur: #f3b06c; }
+        .entite-gloria { --couleur: #ee5a68; }
         .entite-alice_zero { --couleur: var(--violet); }
         .note { color: var(--texte-doux); font-size: 0.9rem; margin-top: 1.2rem; font-style: italic; }
         .sous-titre-bench { color: var(--texte-doux); font-size: 0.95rem; margin-bottom: 0.8rem; }
@@ -97,6 +97,7 @@
     <div class="cartes">
         {% for e in entites %}
         <div class="carte entite-{{ e.dossier }}">
+            <div class="portrait" data-portrait="{{ e.dossier }}" aria-hidden="true"></div>
             <h3>{{ e.nom }}{% if e.active %}<span class="actif">active</span>{% endif %}</h3>
             <p class="sous-titre">{{ e.statut }} · née le {{ e.naissance }} · data/{{ e.dossier }}/</p>
 
@@ -196,5 +197,9 @@
     {% endif %}
 
 </div>
+<script type="module">
+    import { portrait } from '/static/avatar/avatar.js';
+    for (const p of document.querySelectorAll('[data-portrait]')) await portrait(p, p.dataset.portrait);
+</script>
 </body>
 </html>

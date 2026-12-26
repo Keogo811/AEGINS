@@ -1,491 +1,202 @@
+/* AEGINS. Trois apparences, choisies par <html data-style> :
+   « gravure » (nuit et or, pour présenter), « manga » et « pixel » (papier, encre et rouge). */
+@font-face { font-family: Fell; src: url(polices/fell.woff) format("woff"); font-display: swap; }
+@font-face { font-family: Fell; font-style: italic; src: url(polices/fell-italique.woff) format("woff"); font-display: swap; }
+@font-face { font-family: Gelasio; src: url(polices/gelasio.woff) format("woff"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: Gelasio; font-style: italic; src: url(polices/gelasio-italique.woff) format("woff"); font-weight: 400 700; font-display: swap; }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-    --fond: #14121f;
-    --carte: #1e1b2e;
-    --texte: #e8e4dc;
-    --texte-doux: #a8a29b;
-    --or: #c9a961;
-    --or-clair: #e0c584;
+    --fond: #0b0a14;
+    --fond-haut: #17142a;
+    --carte: #141122;
+    --texte: #efe8d9;
+    --texte-doux: #aca3b4;
+    --or: #cba65c;
+    --or-clair: #ecd199;
+    --bordure: #2f2845;
+    --teinte: #7cc7ea;          /* la couleur de l'entité active */
+    --teinte-fond: 124, 199, 234;
+    --erreur: #ff8d86;
+    /* couleurs du tableau de bord */
     --jaune-dore: #e8c84a;
     --jaune-dore-clair: #f5dc7a;
-    --indigo: #4a3a7a;
     --indigo-clair: #6a55a8;
-    --violet: #8b7ba8;
+    --violet: #9d8dbd;
     --alice-bleu: #7cc7ea;
-    --alice-bleu-clair: #a8ddf0;
-    --bordure: #2e2942;
+    color-scheme: dark;
 }
+:root[data-entite="elise"] { --teinte: #f3b06c; --teinte-fond: 243, 150, 92; }
+:root[data-entite="gloria"] { --teinte: #ee5a68; --teinte-fond: 214, 34, 56; }
 
-html, body { min-height: 100vh; }
+:root[data-style="manga"], :root[data-style="pixel"] {
+    --fond: #f3ead8;
+    --fond-haut: #fbf6ea;
+    --carte: #fffdf6;
+    --texte: #1a1220;
+    --texte-doux: #665a68;
+    --or: #1a1220;
+    --or-clair: #c8102e;
+    --bordure: #1a1220;
+    --erreur: #a30d24;
+    --teinte: #1f6fb8;
+    color-scheme: light;
+}
+:root[data-style="manga"][data-entite="elise"], :root[data-style="pixel"][data-entite="elise"] { --teinte: #b3551a; }
+:root[data-style="manga"][data-entite="gloria"], :root[data-style="pixel"][data-entite="gloria"] { --teinte: #b10f2a; }
 
 body {
     background: var(--fond);
-    background-image:
-        radial-gradient(circle at 20% 10%, rgba(201, 169, 97, 0.08), transparent 45%),
-        radial-gradient(circle at 80% 80%, rgba(124, 199, 234, 0.06), transparent 45%),
-        radial-gradient(circle at 50% 50%, rgba(74, 58, 122, 0.10), transparent 60%);
     color: var(--texte);
-    font-family: 'EB Garamond', Georgia, serif;
-    font-size: 20px;
-    line-height: 1.7;
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    overflow-x: hidden;
-}
-
-/* --- Ornements --- */
-.ornement {
-    position: fixed;
-    color: var(--or);
-    pointer-events: none;
-    z-index: 0;
-}
-
-.ornement-haut {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    height: 240px;
-    opacity: 1;
-}
-
-.liane {
-    top: 0;
-    bottom: 0;
-    width: 140px;
-    height: 100vh;
-    opacity: 0.75;
-}
-
-.liane-gauche { left: 0; }
-.liane-droite { right: 0; transform: scaleX(-1); }
-
-@media (max-width: 1100px) {
-    .liane { display: none; }
-    .ornement-haut { opacity: 0.6; height: 150px; }
-}
-
-/* --- Header --- */
-header {
-    position: relative;
-    z-index: 1;
-    text-align: center;
-    padding: 17rem 1rem 2.5rem 1rem;
-    border-bottom: 1px solid rgba(201, 169, 97, 0.28);
-    margin-bottom: 1.5rem;
-}
-
-header h1 {
-    font-family: 'Cinzel', serif;
-    font-weight: 600;
-    font-size: 3.6rem;
-    letter-spacing: 0.22em;
-    color: var(--alice-bleu);
-    text-shadow:
-        0 0 32px rgba(124, 199, 234, 0.55),
-        0 0 14px rgba(168, 221, 240, 0.65);
-}
-
-header .souvenirs {
-    color: var(--jaune-dore-clair);
-    font-style: italic;
-    font-size: 1.05rem;
-    margin-top: 1.2rem;
-    opacity: 0.9;
-    letter-spacing: 0.08em;
-}
-
-/* --- Conversation --- */
-#conversation {
-    position: relative;
-    z-index: 1;
-    max-width: 780px;
-    width: 100%;
-    margin: 0 auto;
-    padding: 1rem 1.5rem 8rem 1.5rem;
-    flex: 1;
-}
-
-.message {
-    margin-bottom: 1.5rem;
-    padding: 1rem 1.25rem;
-    border-radius: 8px;
-    border-left: 3px solid transparent;
-    animation: apparition 0.3s ease;
-}
-
-.message .nom {
-    display: block;
-    font-family: 'Cinzel', serif;
-    font-size: 0.85rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    margin-bottom: 0.4rem;
-    opacity: 0.95;
-}
-
-.message .contenu {
-    white-space: pre-wrap;
-    word-wrap: break-word;
-}
-
-.message.toi {
-    background: rgba(201, 169, 97, 0.08);
-    border-left-color: var(--or);
-    margin-left: 3rem;
-}
-.message.toi .nom { color: var(--or-clair); }
-
-.message.alice {
-    background: rgba(124, 199, 234, 0.08);
-    border-left-color: var(--alice-bleu);
-    margin-right: 3rem;
-}
-.message.alice .nom { color: var(--alice-bleu); }
-
-.message.attente .contenu {
-    font-style: italic;
-    color: var(--texte-doux);
-    animation: pulse 1.5s ease-in-out infinite;
-}
-
-.message.erreur {
-    background: rgba(200, 80, 80, 0.1);
-    border-left-color: #c85050;
-}
-.message.erreur .nom { color: #c85050; }
-
-details.pensee {
-    margin: 0 3rem 1.5rem 0;
-    padding: 0.6rem 1rem;
-    background: rgba(139, 123, 168, 0.09);
-    border-left: 2px dashed var(--violet);
-    border-radius: 6px;
-    font-size: 0.9rem;
-    color: var(--texte-doux);
-    font-style: italic;
-}
-
-details.pensee summary {
-    cursor: pointer;
-    color: var(--violet);
-    font-style: normal;
-    font-family: 'Cinzel', serif;
-    font-size: 0.75rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    user-select: none;
-    list-style: none;
-}
-
-details.pensee summary::before {
-    content: '▸ ';
-    display: inline-block;
-    transition: transform 0.2s;
-}
-
-details.pensee[open] summary::before { content: '▾ '; }
-
-details.pensee .contenu {
-    margin-top: 0.8rem;
-    padding-top: 0.8rem;
-    border-top: 1px solid var(--bordure);
-    white-space: pre-wrap;
+    font-family: Gelasio, Georgia, serif;
+    font-size: 19px;
     line-height: 1.6;
+    min-height: 100vh;
 }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+button:disabled { cursor: wait; opacity: .5; }
+:focus-visible { outline: 2px solid var(--teinte); outline-offset: 3px; }
+[hidden] { display: none !important; }
 
-/* --- Formulaire --- */
-form {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 2;
-    background: linear-gradient(to top, var(--fond) 60%, transparent);
-    padding: 2rem 1.5rem 1.5rem 1.5rem;
-    display: flex;
-    gap: 0.75rem;
-    justify-content: center;
+/* ---------- la page : l'entité d'un côté, le dialogue de l'autre ---------- */
+.page {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(380px, 46fr) 54fr;
+    height: 100vh; height: 100dvh;
+    overflow: hidden;
+    background:
+        radial-gradient(60vw 75vh at 23% 46%, rgba(var(--teinte-fond), .17), transparent 70%),
+        linear-gradient(var(--fond-haut), var(--fond) 55%);
+    transition: background-color .4s;
 }
+[data-style="manga"] .page, [data-style="pixel"] .page { background: var(--fond); }
 
-#saisie {
-    flex: 1;
-    max-width: 620px;
-    padding: 0.9rem 1.2rem;
-    background: var(--carte);
-    border: 1px solid var(--bordure);
-    border-radius: 999px;
-    color: var(--texte);
-    font-family: 'EB Garamond', serif;
-    font-size: 1.05rem;
-    outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
+.bandeau {
+    grid-column: 1 / -1; position: relative; z-index: 3;
+    display: flex; align-items: center; gap: .6rem 2.2rem; flex-wrap: wrap;
+    padding: .7rem 2rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--or) 34%, transparent);
 }
-
-#saisie:focus {
-    border-color: var(--alice-bleu);
-    box-shadow: 0 0 0 3px rgba(124, 199, 234, 0.2);
+.bandeau h1 { font: 400 1.75rem/1 Fell, Georgia, serif; letter-spacing: .16em; color: var(--or-clair); }
+.reglages { margin-left: auto; display: flex; align-items: center; gap: .5rem 1.6rem; flex-wrap: wrap; }
+.choix { display: flex; gap: 1.3rem; }
+.choix button {
+    font: 400 1.2rem/1 Fell, Georgia, serif; color: var(--texte-doux); padding: .5rem 0 .4rem;
+    border-bottom: 2px solid transparent; transition: color .2s, border-color .2s;
 }
+.choix.petit { gap: .9rem; } .choix.petit button { font: 400 .95rem/1 Gelasio, Georgia, serif; }
+.choix button:hover:not(:disabled) { color: var(--texte); }
+.choix button[aria-pressed="true"] { color: var(--texte); border-color: var(--teinte); }
+.lien-admin { font-size: .95rem; color: var(--texte-doux); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: .3em; }
+.lien-admin:hover { color: var(--texte); }
 
-#saisie::placeholder { color: var(--texte-doux); font-style: italic; }
+/* ---------- la scène ---------- */
+.scene { position: relative; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.avatar { position: absolute; inset: 0; }
+.avatar-toile { position: absolute; inset: 0; width: 100%; height: 100%; }
+.halo { position: absolute; left: 50%; top: 44%; width: min(118%, 118vh); aspect-ratio: 1; transform: translate(-50%, -50%); color: var(--or); opacity: .55; }
+.halo g { transform-origin: 0 0; }
+/* la gravure déborde un peu de sa colonne : ni les cheveux ni l'ornement ne sont coupés */
+[data-style="gravure"] .scene { overflow: visible; }
+[data-style="gravure"] .scene .avatar { inset: 0 -17%; }
+[data-style="gravure"] .scene .halo { width: min(88%, 118vh); }
+@keyframes tourne { to { transform: rotate(360deg); } }
+[data-style="gravure"] .avatar::after { content: ""; position: absolute; inset: 62% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--fond) 82%, transparent) 78%, var(--fond)); }
 
-button {
-    padding: 0.9rem 1.8rem;
-    background: var(--or);
-    color: var(--fond);
-    border: none;
-    border-radius: 999px;
-    font-family: 'Cinzel', serif;
-    font-size: 0.85rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: background 0.2s, transform 0.1s;
-    font-weight: 600;
+.cartouche { position: relative; z-index: 1; padding: 0 2rem 1.3rem; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .2rem 1rem; }
+.cartouche h2 { font: 400 clamp(2.6rem, 5vw, 4.4rem)/.95 Fell, Georgia, serif; color: var(--texte); }
+.cartouche p { grid-column: 1; font-size: 1.05rem; color: var(--texte-doux); }
+#humeur { font-style: italic; color: var(--teinte); font-size: 1.2rem; margin-right: 1rem; }
+.gestes { grid-column: 2; grid-row: 1 / 3; display: flex; gap: .6rem; }
+.gestes button {
+    padding: .5rem 1rem .45rem; font-size: 1rem; line-height: 1.2; color: var(--or-clair); background: color-mix(in srgb, var(--fond) 72%, transparent);
+    border: 1px solid color-mix(in srgb, var(--or) 60%, transparent); transition: background .2s;
 }
+.gestes button:hover:not(:disabled) { background: color-mix(in srgb, var(--or) 24%, var(--fond)); }
 
-button:hover { background: var(--or-clair); }
-button:active { transform: scale(0.98); }
+/* ---------- le dialogue ---------- */
+.dialogue { position: relative; min-height: 0; display: flex; flex-direction: column; padding: 0 2.6rem 1.4rem 1.6rem; }
+#conversation { flex: 1; min-height: 0; overflow-y: auto; padding: 1.6rem 1rem 1.6rem .4rem; display: flex; flex-direction: column; gap: 1.7rem; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--or) 45%, transparent) transparent; }
+#conversation::before { content: ""; margin-top: auto; }   /* les premiers mots se posent en bas */
+#accueil { font: italic 400 clamp(1.5rem, 2.5vw, 2.1rem)/1.35 Fell, Georgia, serif; color: var(--texte-doux); max-width: 26rem; margin-bottom: auto; }
+.message { max-width: 40rem; animation: apparition .35s ease; }
+.message .nom { display: block; font: 400 1.05rem/1.2 Fell, Georgia, serif; margin-bottom: .3rem; color: var(--teinte); }
+.message .contenu { white-space: pre-wrap; overflow-wrap: anywhere; }
+.message.alice .contenu { font-size: 1.16em; line-height: 1.58; }
+.message.toi { align-self: flex-end; text-align: right; max-width: 32rem; color: color-mix(in srgb, var(--texte) 84%, var(--fond)); }
+.message.toi .nom { color: var(--or); }
+.message.toi .contenu { font-style: italic; }
+.message.attente .contenu { font-style: italic; color: var(--texte-doux); animation: pulse 1.6s infinite; }
+.message.silence .contenu { font-style: italic; color: var(--texte-doux); letter-spacing: .3em; }
+.message.erreur, .message.erreur .nom { color: var(--erreur); }
+.importance { margin-left: .6rem; font: .5rem/1 Gelasio, serif; letter-spacing: .25em; vertical-align: .2em; color: var(--or); opacity: .85; }
+.importance-1 { opacity: .5; }
+.pensee { max-width: 40rem; color: var(--texte-doux); font-size: .92em; }
+.pensee summary { cursor: pointer; font-style: italic; }
+.pensee .contenu { white-space: pre-wrap; padding: .6rem 0 0 1rem; }
+.annonce { margin: 1rem 0 0; padding: .7rem 1rem; font-size: 1rem; color: var(--texte); background: color-mix(in srgb, var(--or) 16%, var(--fond)); border: 1px solid color-mix(in srgb, var(--or) 55%, transparent); }
+#remonter { position: absolute; right: 2.6rem; bottom: 6.2rem; width: 2.6rem; height: 2.6rem; font-size: 1.2rem; background: var(--carte); border: 1px solid var(--or); color: var(--or-clair); }
 
-@keyframes apparition {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
+#formulaire { display: flex; gap: .8rem; align-items: stretch; }
+#saisie { flex: 1; min-width: 0; padding: .85rem 1.1rem; font-size: 1.08rem; background: var(--carte); border: 1px solid color-mix(in srgb, var(--or) 45%, transparent); outline: 0; transition: border-color .2s; }
+#saisie:focus { border-color: var(--teinte); }
+#saisie::placeholder { color: var(--texte-doux); font-style: italic; opacity: 1; }
+#formulaire button { padding: 0 1.5rem; font: 400 1.15rem/1 Fell, Georgia, serif; color: #17111f; background: var(--or); transition: background .2s; }
+#formulaire button:hover { background: var(--or-clair); }
+
+@keyframes apparition { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pulse { 50% { opacity: .55; } }
+
+/* ---------- manga et pixel : une page de papier ---------- */
+:is([data-style="manga"], [data-style="pixel"]) .bandeau { border-bottom: 3px solid var(--texte); background: var(--carte); }
+:is([data-style="manga"], [data-style="pixel"]) .bandeau h1 { color: #c8102e; }
+:is([data-style="manga"], [data-style="pixel"]) .choix button[aria-pressed="true"] { border-color: #c8102e; border-bottom-width: 3px; }
+:is([data-style="manga"], [data-style="pixel"]) .scene { margin: 1.3rem 0 1.4rem 1.5rem; border: 3px solid var(--texte); background: var(--fond-haut); }
+:is([data-style="manga"], [data-style="pixel"]) .cartouche { background: var(--texte); padding: .8rem 1.2rem .75rem; align-items: center; }
+:is([data-style="manga"], [data-style="pixel"]) .avatar { bottom: 6.2rem; }
+:is([data-style="manga"], [data-style="pixel"]) .cartouche h2 { color: #fbf6ea; font-size: 2.5rem; }
+:is([data-style="manga"], [data-style="pixel"]) .cartouche p { color: #cfc5cf; }
+:is([data-style="manga"], [data-style="pixel"]) #humeur { color: #ff9a92; }
+:is([data-style="manga"], [data-style="pixel"]) .gestes button { background: #fbf6ea; color: #1a1220; border-color: #fbf6ea; }
+:is([data-style="manga"], [data-style="pixel"]) .gestes button:hover:not(:disabled) { background: #ffd9d2; }
+/* elle parle dans une bulle, Keogo dans un encadré de narrateur */
+:is([data-style="manga"], [data-style="pixel"]) .message.alice { position: relative; margin-left: 1.6rem; background: #fffdf6; border: 3px solid #1a1220; border-radius: 1.7rem; padding: 1rem 1.4rem 1.1rem; }
+:is([data-style="manga"], [data-style="pixel"]) .message.alice::before { content: ""; position: absolute; left: -31px; bottom: 22px; width: 32px; height: 32px; background: #1a1220; clip-path: polygon(0 100%, 100% 0, 100% 76%); }
+:is([data-style="manga"], [data-style="pixel"]) .message.alice::after { content: ""; position: absolute; left: -21px; bottom: 26px; width: 26px; height: 23px; background: #fffdf6; clip-path: polygon(0 100%, 100% 0, 100% 74%); }
+:is([data-style="manga"], [data-style="pixel"]) .message.toi { text-align: left; background: #1a1220; color: #fbf6ea; padding: .7rem 1.1rem .8rem; }
+:is([data-style="manga"], [data-style="pixel"]) .message.toi .nom { color: #ff9a92; }
+:is([data-style="manga"], [data-style="pixel"]) .message.toi .importance { color: #ff9a92; }
+:is([data-style="manga"], [data-style="pixel"]) .message .importance { color: #c8102e; }
+:is([data-style="manga"], [data-style="pixel"]) #saisie { border: 3px solid #1a1220; }
+:is([data-style="manga"], [data-style="pixel"]) #formulaire button { background: #c8102e; color: #fff; }
+:is([data-style="manga"], [data-style="pixel"]) #formulaire button:hover { background: #1a1220; }
+:is([data-style="manga"], [data-style="pixel"]) .annonce, :is([data-style="manga"], [data-style="pixel"]) #remonter { background: #fffdf6; border: 3px solid #1a1220; }
+[data-style="pixel"] .message.alice { border-radius: 0; }
+
+/* ---------- téléphone ---------- */
+@media (max-width: 860px) {
+    body { font-size: 17px; }
+    .page { grid-template: auto 40dvh minmax(0, 1fr) / 100%; }
+    .bandeau { padding: .5rem 1rem; gap: .1rem 1.2rem; }
+    .bandeau h1 { font-size: 1.3rem; }
+    .choix { gap: 1rem; } .choix button { font-size: 1.1rem; }
+    .reglages { margin: 0; width: 100%; justify-content: space-between; gap: 0 .8rem; }
+    .choix.petit { gap: .75rem; } .choix.petit button, .lien-admin { font-size: .86rem; }
+    [data-style="gravure"] .scene { overflow: hidden; }
+    [data-style="gravure"] .scene .avatar { inset: 0; }
+    [data-style="gravure"] .scene .halo { width: 74vh; opacity: .4; }
+    .cartouche { padding: 0 1rem .5rem; } .cartouche h2 { font-size: 2.1rem; }
+    .cartouche p { font-size: .92rem; } #humeur { font-size: 1.05rem; margin-right: .6rem; }
+    .gestes { gap: .4rem; } .gestes button { padding: .55rem .7rem; font-size: .9rem; }
+    .dialogue { padding: 0 1rem .8rem; }
+    #conversation { padding: 1rem .2rem; gap: 1.2rem; }
+    #formulaire button { padding: 0 1rem; }
+    #remonter { right: 1rem; bottom: 5rem; }
+    :is([data-style="manga"], [data-style="pixel"]) .scene { margin: .6rem .8rem 0; }
+    :is([data-style="manga"], [data-style="pixel"]) .cartouche { padding: .4rem .8rem; }
+    :is([data-style="manga"], [data-style="pixel"]) .cartouche h2 { font-size: 1.7rem; }
+    :is([data-style="manga"], [data-style="pixel"]) .avatar { bottom: 4.1rem; }
 }
-
-@keyframes pulse {
-    0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; }
-}
-
-@media (max-width: 600px) {
-    body { font-size: 18px; }
-    header { padding: 13rem 1rem 2rem 1rem; }
-    header h1 { font-size: 2.2rem; }
-    .message.toi { margin-left: 1rem; }
-    .message.alice { margin-right: 1rem; }
-    details.pensee { margin-right: 1rem; }
-
-    form {
-        padding: 0.75rem 0.5rem;
-        gap: 0.4rem;
-    }
-
-    #saisie {
-        min-width: 0;
-        padding: 0.7rem 0.8rem;
-        font-size: 0.9rem;
-    }
-
-    #formulaire #bouton-terminer {
-        min-width: 0;
-        padding: 0.7rem 0.6rem;
-        font-size: 0.58rem;
-        letter-spacing: 0.05em;
-    }
-
-    #formulaire button[type="submit"] {
-        min-width: 0;
-        padding: 0.7rem 0.9rem;
-        font-size: 0.7rem;
-        letter-spacing: 0.06em;
-    }
-}
-
-/* --- Bouton terminer dans la barre du bas --- */
-#formulaire #bouton-terminer {
-    padding: 0.9rem 1.2rem;
-    background: transparent;
-    color: var(--or);
-    border: 1px solid rgba(201, 169, 97, 0.45);
-    border-radius: 999px;
-    font-size: 0.7rem;
-    letter-spacing: 0.12em;
-    font-weight: 500;
-    opacity: 0.75;
-    transition: opacity 0.2s, background 0.2s, color 0.2s, border-color 0.2s;
-    white-space: nowrap;
-}
-
-#formulaire #bouton-terminer:hover:not(:disabled) {
-    opacity: 1;
-    background: rgba(201, 169, 97, 0.1);
-    color: var(--or-clair);
-    border-color: rgba(201, 169, 97, 0.75);
-}
-
-#formulaire #bouton-terminer:disabled {
-    cursor: wait;
-    opacity: 0.5;
-}
-
-/* --- Sélecteur de cerveau --- */
-header .cerveau {
-    margin-top: 1.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-}
-
-header .cerveau-label {
-    color: var(--texte-doux);
-    font-style: italic;
-    margin-right: 0.4rem;
-    letter-spacing: 0.05em;
-}
-
-header .cerveau-bouton {
-    padding: 0.4rem 1rem;
-    background: transparent;
-    color: var(--texte-doux);
-    border: 1px solid rgba(201, 169, 97, 0.35);
-    border-radius: 999px;
-    font-family: 'Cinzel', serif;
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    cursor: pointer;
-    opacity: 0.7;
-    transition: all 0.2s;
-}
-
-header .cerveau-bouton:hover:not(:disabled) {
-    opacity: 1;
-    border-color: var(--or);
-    color: var(--or-clair);
-}
-
-header .cerveau-bouton.actif {
-    opacity: 1;
-    background: rgba(124, 199, 234, 0.12);
-    border-color: var(--alice-bleu);
-    color: var(--alice-bleu);
-}
-
-header .cerveau-bouton:disabled {
-    cursor: wait;
-    opacity: 0.4;
-}
-
-/* --- Bouton Résumé (à côté de Journal) --- */
-#formulaire #bouton-resume {
-    padding: 0.9rem 1rem;
-    background: transparent;
-    color: var(--or);
-    border: 1px solid rgba(201, 169, 97, 0.45);
-    border-radius: 999px;
-    font-size: 0.65rem;
-    letter-spacing: 0.1em;
-    font-weight: 500;
-    opacity: 0.75;
-    transition: opacity 0.2s, background 0.2s, color 0.2s, border-color 0.2s;
-    white-space: nowrap;
-}
-
-#formulaire #bouton-resume:hover:not(:disabled) {
-    opacity: 1;
-    background: rgba(201, 169, 97, 0.1);
-    color: var(--or-clair);
-    border-color: rgba(201, 169, 97, 0.75);
-}
-
-#formulaire #bouton-resume:disabled {
-    cursor: wait;
-    opacity: 0.5;
-}
-
-@media (max-width: 600px) {
-    #formulaire #bouton-resume {
-        padding: 0.6rem 0.5rem;
-        font-size: 0.55rem;
-        letter-spacing: 0.03em;
-    }
-}
-
-/* --- Sélecteur d'entité --- */
-header .entite {
-    margin-top: 0.8rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-}
-
-header .entite-label {
-    color: var(--texte-doux);
-    font-style: italic;
-    margin-right: 0.4rem;
-    letter-spacing: 0.05em;
-}
-
-header .entite-bouton {
-    padding: 0.4rem 1rem;
-    background: transparent;
-    color: var(--texte-doux);
-    border: 1px solid rgba(201, 169, 97, 0.35);
-    border-radius: 999px;
-    font-family: 'Cinzel', serif;
-    font-size: 0.7rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    cursor: pointer;
-    opacity: 0.7;
-    transition: all 0.2s;
-}
-
-header .entite-bouton:hover:not(:disabled) {
-    opacity: 1;
-    border-color: var(--or);
-    color: var(--or-clair);
-}
-
-header .entite-bouton.actif {
-    opacity: 1;
-    background: rgba(201, 169, 97, 0.12);
-    border-color: var(--or);
-    color: var(--or-clair);
-}
-
-header .entite-bouton:disabled {
-    cursor: wait;
-    opacity: 0.4;
-}
-
-/* --- Badge d'importance --- */
-.message .nom .importance {
-    display: inline-block;
-    margin-left: 0.5rem;
-    padding: 0.1rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.65rem;
-    font-weight: 600;
-    letter-spacing: 0;
-    vertical-align: middle;
-    font-family: 'EB Garamond', serif;
-    text-transform: none;
-}
-
-.importance.importance-1 {
-    background: rgba(168, 162, 155, 0.15);
-    color: var(--texte-doux);
-}
-
-.importance.importance-2 {
-    background: rgba(201, 169, 97, 0.18);
-    color: var(--or-clair);
-}
-
-.importance.importance-3 {
-    background: rgba(124, 199, 234, 0.2);
-    color: var(--alice-bleu);
-    box-shadow: 0 0 8px rgba(124, 199, 234, 0.35);
-}
-/* --- Lien vers le tableau de bord --- */
-.lien-admin { color: var(--or-clair); text-decoration: none; border-bottom: 1px dotted var(--or); }
-.lien-admin:hover { color: var(--jaune-dore-clair); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
