@@ -1,5 +1,6 @@
 /* La page de conversation : le dialogue, les réglages, et l'avatar qui joue ce qu'elle dit. */
 import { monter, MOTS } from './avatar/avatar.js';
+import { creerVoix, syllabes } from './voix.js';
 
 const { entite, nom, backend } = window.AEGINS, racine = document.documentElement, $ = id => document.getElementById(id);
 const conv = $('conversation'), saisie = $('saisie'), lent = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,9 +14,15 @@ function humeur(n, force = 1) {
 }
 monter($('avatar'), entite, racine.dataset.style).then(a => { avatar = a; }).catch(e => console.error('Avatar indisponible :', e));
 /* elle suit la souris des yeux ; quand on écrit, elle regarde la page */
-addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; const b = $('avatar').getBoundingClientRect(); avatar?.regarder([(e.clientX - b.x - b.width / 2) / innerWidth * 1.8, -(e.clientY - b.y - b.height * .42) / innerHeight * 1.8].map(v => Math.max(-1, Math.min(1, v)))); }, { passive: true });
+addEventListener('pointermove', e => { avatar?.activite(); if (e.pointerType === 'touch') return; const b = $('avatar').getBoundingClientRect(); avatar?.regarder([(e.clientX - b.x - b.width / 2) / innerWidth * 1.8, -(e.clientY - b.y - b.height * .42) / innerHeight * 1.8].map(v => Math.max(-1, Math.min(1, v)))); }, { passive: true });
 document.addEventListener('pointerleave', () => avatar?.regarder(null));
+for (const n of ['pointerdown', 'keydown', 'wheel']) addEventListener(n, () => avatar?.activite(), { passive: true });
 saisie.addEventListener('input', () => avatar?.regarder(innerWidth > 860 ? [.7, -.55] : [0, -.8]));
+
+/* ---------- la voix ---------- */
+const voix = creerVoix(entite), son = $('bouton-son');
+function majSon() { son.setAttribute('aria-pressed', voix.active); son.title = voix.active ? 'Couper les bruitages' : 'Activer les bruitages'; }
+son.addEventListener('click', () => { voix.basculer(); majSon(); }); majSon();
 
 /* ---------- l'apparence ---------- */
 const presente = () => racine.dataset.style === 'gravure';
@@ -61,14 +68,16 @@ async function dire(data) {
     if (s.humeur !== 'neutre') { humeur(s.humeur, s.force); visage = true; } else if (!visage) { humeur('neutre', 0); visage = true; }
     if (vite) { c.append(s.texte); continue; }
     avatar?.parler(true); const n = document.createTextNode(''); c.append(n);
-    for (let i = 0; i < s.texte.length && !vite; i += 2) { const bas = enBas(); n.data = s.texte.slice(0, i + 2); suivre(bas); await pause(document.hidden ? 0 : /[,;:]/.test(s.texte[i]) ? 95 : 34); }
+    /* une syllabe à la fois ; la fin d'une question monte, celle d'une phrase descend */
+    const Y = syllabes(s.texte), question = /\?\s*$/.test(s.texte); let y = 0;
+    for (let i = 0; i < s.texte.length && !vite; i += 2) { const bas = enBas(); while (y < Y.length && Y[y].i < i) y++; if (y < Y.length && Y[y].i < i + 2 && !document.hidden) { voix.chanter(Y[y], s.humeur, y >= Y.length - 2 ? (question ? 4 : -2) : 0); y++; } n.data = s.texte.slice(0, i + 2); suivre(bas); await pause(document.hidden ? 0 : /[,;:]/.test(s.texte[i]) ? 130 : 46); }
     n.data = s.texte; avatar?.parler(false); if (!vite) await pause(170);
   }
   avatar?.parler(false); passer = null; suivre(enBas());
 }
 
 $('formulaire').addEventListener('submit', async e => {
-  e.preventDefault(); const msg = saisie.value.trim(); if (!msg) return; saisie.value = ''; passer?.();
+  e.preventDefault(); const msg = saisie.value.trim(); if (!msg) return; saisie.value = ''; passer?.(); voix.ouvrir();
   const moi = bloc('toi', 'Toi', msg), attente = bloc('alice', nom, 'réfléchit…'); attente.classList.add('attente'); humeur('pensive', 1);
   try {
     const r = await fetch('/parler', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg }) });
