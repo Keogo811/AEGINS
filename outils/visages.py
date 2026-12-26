@@ -50,10 +50,11 @@ VISAGES = {
                      cheek__X_cheek_bones_incr=.55, cheek__X_cheek_volume_decr=.25, mouth__mouth_scale_horiz_decr=.50,
                      mouth__mouth_cupidsbow_incr=.30, chin__chin_width_decr=.75, chin__chin_triangle=.25),
     # le modèle de dessin : très jeune, joues pleines, lèvres à peine marquées
-    "alice_dessin": traits(.25, .85, head__head_round=.30, eyes__X_eye_scale_incr=.8, nose__nose_scale_vert_decr=.6,
-                           nose__nose_point_up=.6, nose__nose_scale_horiz_decr=.8, nose__nose_volume_decr=.6,
-                           mouth__mouth_scale_horiz_decr=.55, chin__chin_width_decr=.60, chin__chin_triangle=.35,
-                           cheek__X_cheek_volume_incr=.35, **LEVRES_FINES),
+    "alice_dessin": traits(.28, .82, head__head_oval=.55, eyes__X_eye_scale_incr=.8, nose__nose_scale_vert_decr=.7,
+                           nose__nose_point_up=.45, nose__nose_scale_horiz_decr=.9, nose__nose_volume_decr=.8,
+                           nose__nose_scale_depth_decr=.55, mouth__mouth_scale_horiz_decr=.65,
+                           mouth__mouth_angles_up=.35, chin__chin_width_decr=.85, chin__chin_triangle=.45,
+                           chin__chin_prominent_decr=.30, cheek__X_cheek_volume_incr=.25, **LEVRES_FINES),
     "elise_dessin": traits(.20, .60, .30, head__head_oval=.55, eyes__X_eye_scale_incr=.75, eyes__X_eye_corner2_up=.25,
                            nose__nose_scale_vert_decr=.5, nose__nose_point_up=.5, nose__nose_scale_horiz_decr=.8,
                            nose__nose_volume_decr=.6, mouth__mouth_scale_horiz_decr=.40, mouth__mouth_angles_up=.5,
@@ -66,7 +67,7 @@ VISAGES = {
 }
 
 # bas du visage raccourci, mâchoire affinée, yeux agrandis
-RETOUCHES = {"alice": (.06, .06, 0), "elise": (.03, .07, 0), "gloria": (.10, .10, .04)}
+RETOUCHES = {"alice_dessin": (.32, .19, 0), "alice": (.06, .06, 0), "elise": (.03, .07, 0), "gloria": (.10, .10, .04)}
 CARRURE = {"alice": .19, "elise": .17, "gloria": .13}   # épaules resserrées
 
 U = "expression/units/caucasian/"

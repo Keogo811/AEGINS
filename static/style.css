@@ -154,6 +154,8 @@ button:disabled { cursor: wait; opacity: .5; }
 #formulaire button:hover { background: var(--or-clair); }
 
 @keyframes apparition { from { opacity: 0; transform: translateY(8px); } }
+#bouton-son { min-width: 2.6rem; padding-inline: .6rem; }
+#bouton-son[aria-pressed="false"] { opacity: .5; text-decoration: line-through; }
 @keyframes pulse { 50% { opacity: .55; } }
 
 /* ---------- manga : une page de carnet ---------- */
@@ -209,8 +211,8 @@ button:disabled { cursor: wait; opacity: .5; }
     [data-style="gravure"] .scene .avatar { inset: 0; }
     [data-style="gravure"] .scene .halo { width: 74vh; opacity: .4; }
     .cartouche { padding: 0 1rem .5rem; } .cartouche h2 { font-size: 2.1rem; }
-    .cartouche p { font-size: .92rem; } #humeur { font-size: 1.05rem; margin-right: .6rem; }
-    .gestes { gap: .4rem; } .gestes button { padding: .55rem .7rem; font-size: .9rem; }
+    .cartouche p { font-size: .84rem; } #humeur { font-size: 1rem; margin-right: .5rem; }
+    .gestes { gap: .35rem; } .gestes button { padding: .5rem .55rem; font-size: .84rem; } #bouton-son { min-width: 0; } .cartouche p { white-space: nowrap; }
     .dialogue { padding: 0 1rem .8rem; }
     #conversation { padding: 1rem .2rem; gap: 1.2rem; }
     #formulaire button { padding: 0 1rem; }
@@ -219,6 +221,6 @@ button:disabled { cursor: wait; opacity: .5; }
     :is([data-style="manga"], [data-style="figurine"]) .cartouche { padding: .4rem .8rem; }
     :is([data-style="manga"], [data-style="figurine"]) .cartouche h2 { font-size: 1.7rem; }
     :is([data-style="manga"], [data-style="figurine"]) .avatar { bottom: 4.1rem; }
-    [data-style="figurine"] .cartouche { min-height: 4rem; padding: .35rem .8rem; } [data-style="figurine"] .cartouche p { white-space: nowrap; font-size: .85rem; } [data-style="figurine"] .gestes button { padding: .4rem .5rem; font-size: .82rem; }
+    [data-style="figurine"] .cartouche { min-height: 4rem; padding: .35rem .8rem; } [data-style="figurine"] .cartouche p { white-space: nowrap; font-size: .8rem; } [data-style="figurine"] #humeur { font-size: .95rem; margin-right: .4rem; } [data-style="figurine"] .gestes button { padding: .35rem .4rem; font-size: .8rem; border-width: 2px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
