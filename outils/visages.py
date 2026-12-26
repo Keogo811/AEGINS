@@ -1,7 +1,7 @@
-"""Fabrique static/avatar/visages.bin : les visages 3D du style « Gravure ».
+"""Fabrique static/avatar/modeles.bin : têtes et bustes 3D des avatars.
 
 À relancer seulement pour changer un visage ou en ajouter un (Isis, Neihm, Suz).
-Demande numpy et les données de MakeHuman (CC0) :
+Demande numpy, scipy et les données de MakeHuman (CC0) :
     git clone https://github.com/makehumancommunity/makehuman
     python outils/visages.py chemin/vers/makehuman/makehuman/data
 L'application n'a besoin ni de ce script ni de MakeHuman.
@@ -12,42 +12,55 @@ import struct
 import sys
 
 import numpy as np
+from scipy.sparse import csr_matrix, identity, vstack
 
 D = sys.argv[1]
 SORTIE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                      "static", "avatar", "visages.bin")
-MACRO = "macrodetails/"
+                      "static", "avatar", "modeles.bin")
+M = "macrodetails/"
 
 # Les traits de chaque entité : {cible MakeHuman: poids}. « * » = l- et r-.
 VISAGES = {
-    # une enfant curieuse : visage rond, grands yeux, petit nez
+    # innocente : visage doux, grands yeux, petit nez
     "alice": {
-        MACRO + "caucasian-female-child": .72, MACRO + "caucasian-female-young": .28,
-        MACRO + "universal-female-young-averagemuscle-minweight": .3,
-        "head/head-oval": .35, "eyes/*-eye-scale-incr": .75, "eyes/*-eye-height2-incr": .45,
-        "nose/nose-scale-vert-decr": .35, "nose/nose-point-up": .45, "nose/nose-scale-horiz-decr": .35,
-        "mouth/mouth-scale-horiz-decr": .25, "chin/chin-width-decr": .35,
+        M + "caucasian-female-young": .42, M + "caucasian-female-child": .58,
+        M + "universal-female-young-averagemuscle-minweight": .75,
+        "head/head-oval": .75, "head/head-fat-decr": .15,
+        "eyes/*-eye-scale-incr": 1.0, "eyes/*-eye-height2-incr": .28, "eyes/*-eye-trans-in": .22,
+        "nose/nose-scale-vert-decr": .30, "nose/nose-point-up": .35, "nose/nose-scale-horiz-decr": .80,
+        "nose/nose-width3-decr": .45, "nose/nose-hump-decr": .30, "nose/nose-volume-decr": .30,
+        "mouth/mouth-scale-horiz-decr": .75, "mouth/mouth-trans-up": .20, "mouth/mouth-cupidsbow-incr": .20,
+        "mouth/mouth-angles-up": .20, "chin/chin-width-decr": .70, "chin/chin-triangle": .20,
     },
-    # vive et affectueuse : douceur, lèvres pleines, yeux rieurs
+    # joviale : pommettes hautes, coins des lèvres relevés
     "elise": {
-        MACRO + "caucasian-female-young": .72, MACRO + "caucasian-female-child": .28,
-        MACRO + "universal-female-young-averagemuscle-minweight": .55,
-        "head/head-oval": .75, "eyes/*-eye-scale-incr": .60, "eyes/*-eye-corner2-down": .25,
-        "nose/nose-point-up": .35, "nose/nose-scale-horiz-decr": .45, "nose/nose-hump-decr": .3,
-        "mouth/mouth-lowerlip-volume-incr": .45, "mouth/mouth-upperlip-volume-incr": .40,
-        "mouth/mouth-angles-up": .35, "chin/chin-width-decr": .45,
+        M + "caucasian-female-young": .40, M + "asian-female-young": .24, M + "caucasian-female-child": .36,
+        M + "universal-female-young-averagemuscle-minweight": .85,
+        "head/head-oval": .85,
+        "eyes/*-eye-scale-incr": .92, "eyes/*-eye-height2-incr": .14, "eyes/*-eye-corner2-up": .35,
+        "eyes/*-eye-trans-in": .18,
+        "nose/nose-scale-vert-decr": .15, "nose/nose-point-up": .28, "nose/nose-scale-horiz-decr": .80,
+        "nose/nose-width3-decr": .45, "nose/nose-hump-decr": .30, "nose/nose-volume-decr": .25,
+        "mouth/mouth-scale-horiz-decr": .55, "mouth/mouth-lowerlip-volume-incr": .12,
+        "mouth/mouth-angles-up": .55, "mouth/mouth-cupidsbow-incr": .30, "mouth/mouth-trans-up": .12,
+        "chin/chin-width-decr": .80, "chin/chin-triangle": .25, "cheek/*-cheek-bones-incr": .25,
     },
-    # fière et exigeante : pommettes, menton net, regard étiré
+    # autoritaire : menton net, pommettes marquées, regard étiré
     "gloria": {
-        MACRO + "caucasian-female-young": .60, MACRO + "asian-female-young": .40,
-        MACRO + "universal-female-young-averagemuscle-minweight": .85,
-        "head/head-invertedtriangular": .45, "head/head-oval": .35,
-        "eyes/*-eye-scale-incr": .45, "eyes/*-eye-corner2-up": .75,
-        "nose/nose-scale-horiz-decr": .50, "nose/nose-hump-decr": .2,
-        "cheek/*-cheek-bones-incr": .55, "mouth/mouth-lowerlip-volume-incr": .30,
-        "mouth/mouth-upperlip-volume-incr": .25, "chin/chin-width-decr": .55,
+        M + "caucasian-female-young": .82, M + "caucasian-female-child": .18,
+        M + "universal-female-young-averagemuscle-minweight": 1.0,
+        "head/head-invertedtriangular": .25, "head/head-oval": .75,
+        "eyes/*-eye-scale-incr": .82, "eyes/*-eye-corner2-up": .65, "eyes/*-eye-trans-in": .12,
+        "nose/nose-scale-horiz-decr": .75, "nose/nose-width3-decr": .45, "nose/nose-hump-decr": .15,
+        "nose/nose-volume-decr": .20,
+        "cheek/*-cheek-bones-incr": .55, "cheek/*-cheek-volume-decr": .25,
+        "mouth/mouth-scale-horiz-decr": .50, "mouth/mouth-lowerlip-volume-incr": .12,
+        "mouth/mouth-cupidsbow-incr": .30, "chin/chin-width-decr": .75, "chin/chin-triangle": .25,
     },
 }
+# bas du visage raccourci, mâchoire affinée, yeux agrandis
+TRAITS = {"alice": (.19, .13, .09), "elise": (.15, .12, .07), "gloria": (.10, .10, .04)}
+CARRURE = {"alice": .19, "elise": .17, "gloria": .11}   # épaules resserrées
 
 U = "expression/units/caucasian/"
 EXPRESSIONS = {
@@ -64,6 +77,9 @@ EXPRESSIONS = {
     "pince": [U + "mouth-compression"],
     "rond": [U + "mouth-pursing"],
 }
+# le bord des paupières, de l'intérieur vers l'extérieur (œil gauche) : les cils y poussent
+BORD_HAUT = [14763, 14762, 14761, 14760, 14743, 14742, 14744, 14745, 14746, 14749]
+BORD_BAS = [14770, 14765, 14759, 14758, 14757, 14756, 14755, 14754, 14753, 14752, 14751]
 
 
 def cible(nom):
@@ -84,6 +100,94 @@ def delta(noms, n):
     return A
 
 
+def lisse(a, b, x):
+    k = np.clip((x - a) / (b - a), 0, 1)
+    return k * k * (3 - 2 * k)
+
+
+def subdiviser(F, n):
+    """Catmull-Clark : rend la matrice (nouveaux points = S · anciens) et les nouvelles faces."""
+    F = np.asarray(F)
+    aretes = {}
+    for f, q in enumerate(F):
+        for k in range(4):
+            a, b = int(q[k]), int(q[(k + 1) % 4])
+            aretes.setdefault((min(a, b), max(a, b)), []).append(f)
+    cle = list(aretes)
+    num = {c: i for i, c in enumerate(cle)}
+    lig, col, val = [], [], []
+
+    def met(l, c, v):
+        lig.append(l); col.append(c); val.append(v)
+    val_f, val_a, bord = [[] for _ in range(n)], [[] for _ in range(n)], [[] for _ in range(n)]
+    for f, q in enumerate(F):
+        for i in q:
+            val_f[i].append(f)
+            met(n + f, int(i), .25)
+    dep = n + len(F)
+    for (a, b), fs in aretes.items():
+        e = dep + num[(a, b)]
+        if len(fs) == 2:
+            met(e, a, .25); met(e, b, .25)
+            for f in fs:
+                for i in F[f]:
+                    met(e, int(i), .0625)
+        else:
+            met(e, a, .5); met(e, b, .5)
+            bord[a].append(b); bord[b].append(a)
+        val_a[a].append(b); val_a[b].append(a)
+    for i in range(n):
+        if not val_f[i]:
+            met(i, i, 1)
+        elif bord[i]:
+            if len(bord[i]) == 2:
+                met(i, i, .75); [met(i, j, .125) for j in bord[i]]
+            else:
+                met(i, i, 1)
+        else:
+            k = len(val_f[i])
+            met(i, i, (k - 3) / k + 1 / k)
+            for f in val_f[i]:
+                for j in F[f]:
+                    met(i, int(j), .25 / k / k)
+            for j in val_a[i]:
+                met(i, j, 1 / k / k)
+    N = dep + len(cle)
+    Q = []
+    for f, q in enumerate(F):
+        e = [dep + num[(min(int(q[k]), int(q[(k + 1) % 4])), max(int(q[k]), int(q[(k + 1) % 4])))] for k in range(4)]
+        for k in range(4):
+            Q.append([int(q[k]), e[k], n + f, e[k - 1]])
+    return csr_matrix((val, (lig, col)), shape=(N, n)), np.array(Q)
+
+
+def normales(P, F):
+    N = np.zeros_like(P)
+    d = np.cross(P[F[:, 2]] - P[F[:, 0]], P[F[:, 3]] - P[F[:, 1]])
+    for k in range(4):
+        np.add.at(N, F[:, k], d)
+    return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+
+
+def occlusion(P, N, T, rayons=72, portee=.9):
+    """Part de ciel visible en chaque point (lancer de rayons)."""
+    r = np.random.default_rng(1)
+    A, E1, E2 = P[T[:, 0]], P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]
+    C = A + (E1 + E2) / 3
+    vu = np.zeros(len(P))
+    for i in range(len(P)):
+        k = np.linalg.norm(C - P[i], axis=1) < portee
+        a, e1, e2, o = A[k], E1[k], E2[k], P[i] + N[i] * .008
+        d = r.normal(size=(rayons, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True)
+        d = d + N[i] * 1.02; d /= np.linalg.norm(d, axis=1, keepdims=True)
+        h = np.cross(d[:, None], e2[None]); det = (h * e1).sum(2)
+        inv = 1 / np.where(np.abs(det) < 1e-9, 1e-9, det)
+        s = o - a; u = (h * s).sum(2) * inv
+        q = np.cross(s, e1); v = (d[:, None] * q).sum(2) * inv; t = (e2 * q).sum(1) * inv
+        vu[i] = 1 - (((u > 0) & (v > 0) & (u + v < 1) & (t > 0) & (t < portee)).any(1)).mean()
+    return vu
+
+
 V, F, G, g = [], [], [], ""
 with open(os.path.join(D, "3dobjs", "base.obj"), encoding="utf-8") as f:
     for l in f:
@@ -96,48 +200,70 @@ with open(os.path.join(D, "3dobjs", "base.obj"), encoding="utf-8") as f:
             G.append(g)
 V = np.array(V)
 n = len(V)
+EX = {k: delta(v, n) for k, v in EXPRESSIONS.items()}
 
 
 def sommets(prefixe):
     return sorted({i for f, k in zip(F, G) if k.startswith(prefixe) for i in f})
 
 
-# la tête et le cou, les cils, les dents
-PARTS = [("peau", lambda f, k: k == "body" and all(V[i, 1] > 5.35 and abs(V[i, 0]) < 1.25 for i in f)),
-         ("cils", lambda f, k: "eyelashes-2" in k),
-         ("dents", lambda f, k: "teeth" in k)]
-tris, bornes = [], {}
-for nom, garde in PARTS:
-    debut = len(tris) * 3
-    for f, k in zip(F, G):
-        if garde(f, k):
-            tris += [(f[0], f[1], f[2])] + ([(f[0], f[2], f[3])] if len(f) == 4 and f[3] != f[2] else [])
-    bornes[nom] = [debut, len(tris) * 3 - debut]
-utiles = sorted({i for t in tris for i in t})
-nouv = {a: i for i, a in enumerate(utiles)}
-idx = np.array([[nouv[i] for i in t] for t in tris], np.uint16)
+def quads(garde):
+    return np.array([f if len(f) == 4 else [f[0], f[1], f[2], f[2]] for f, k in zip(F, G) if garde(f, k)])
 
-expr = {k: delta(v, n)[utiles] for k, v in EXPRESSIONS.items()}
+
+# la tête et le cou, en finesse double ; le torse, base des habits ; les dents
+PEAU = quads(lambda f, k: k == "body" and all(V[i, 1] > 5.05 and abs(V[i, 0]) < 1.15 for i in f))
+TORSE = quads(lambda f, k: k == "body" and all(1.3 < V[i, 1] < 6.0 and abs(V[i, 0]) < 3.15 for i in f)
+              and not all(V[i, 1] > 5.62 and abs(V[i, 0]) < .55 for i in f))
+DENTS = quads(lambda f, k: "teeth" in k)
+
+
+def piece(Q, fin=True):
+    ids = np.unique(Q)
+    nouv = np.full(n, -1); nouv[ids] = np.arange(len(ids))
+    if not fin:
+        return ids, identity(len(ids), format="csr"), nouv[Q]
+    S, Q2 = subdiviser(nouv[Q], len(ids))
+    return ids, S, Q2
+
+
+pi, pS, pQ = piece(PEAU)
+ti, tS, tQ = piece(TORSE)
+di, dS, dQ = piece(DENTS, False)
+
 # les cils suivent la paupière : ils copient le mouvement du point de peau le plus proche
-B = V[utiles]
-dans_peau = np.unique(idx.reshape(-1)[:bornes["peau"][1]])
-for i in np.unique(idx.reshape(-1)[bornes["cils"][0]:sum(bornes["cils"])]):
-    j = dans_peau[np.argmin(np.linalg.norm(B[dans_peau] - B[i], axis=1))]
-    for d in expr.values():
-        d[i] = d[j]
-levres = np.linalg.norm(delta(["mouth/mouth-upperlip-volume-incr", "mouth/mouth-lowerlip-volume-incr"], n)[utiles], axis=1)
-levres = np.clip(levres / levres.max() * 1.6, 0, 1) * 200 / 255
-# l'intérieur de la bouche (caché derrière les lèvres) est marqué 255 : il reste sombre
-L = B[levres > .45]
-bouche = np.where((np.abs(B[:, 0]) < L[:, 0].max() + .03) & (B[:, 1] > L[:, 1].min() - .02)
-                  & (B[:, 1] < L[:, 1].max() + .02) & (B[:, 2] > .5))[0]
-for i in bouche:
-    pres = B[bouche][np.hypot(B[bouche, 0] - B[i, 0], B[bouche, 1] - B[i, 1]) < .07]
-    if pres[:, 2].max() - B[i, 2] > .11:
-        levres[i] = 1
+corps = np.array(sommets("body"))
+miroir = lambda i: int(np.argmin(np.linalg.norm(V - V[i] * [-1, 1, 1], axis=1)))
+bords = [BORD_HAUT, BORD_BAS, [miroir(i) for i in BORD_HAUT], [miroir(i) for i in BORD_BAS]]
+for b in bords:
+    for i in b:
+        j = corps[np.argmin(np.linalg.norm(V[corps] - V[i], axis=1))]
+        for d in EX.values():
+            d[i] = d[j]
+bi = np.array(sum(bords, []))
+
+# les lèvres : leur contour (demi-bouche) dans le modèle de base, interpolé en chaque point
+X = [0, .025, .055, .11, .15, .18, .21, .235, .255]
+HAUT, BAS = [6.700, 6.707, 6.714, 6.704, 6.690, 6.672, 6.650, 6.628, 6.612], [6.480, 6.481, 6.483, 6.489, 6.502, 6.524, 6.554, 6.584, 6.606]
+
+
+def contour(P):
+    ax = np.abs(P[:, 0])
+    d = np.minimum(np.interp(ax, X, HAUT) - P[:, 1], P[:, 1] - np.interp(ax, X, BAS))
+    return lisse(-.010, .014, d) * (ax < .262) * (P[:, 2] > 1.36)
+
+
+L = V[corps][contour(V[corps]) > .5]
+dedans = np.zeros(n)
+zone = np.where((np.abs(V[:, 0]) < L[:, 0].max() + .03) & (V[:, 1] > L[:, 1].min() - .02)
+                & (V[:, 1] < L[:, 1].max() + .02) & (V[:, 2] > .5) & np.isin(np.arange(n), corps))[0]
+for i in zone:
+    pres = V[zone][np.hypot(V[zone, 0] - V[i, 0], V[zone, 1] - V[i, 1]) < .07]
+    if pres[:, 2].max() - V[i, 2] > .11:
+        dedans[i] = 1
 
 ECH = 4000.0   # positions en entiers 16 bits
-blocs, tete = [], {"n": len(utiles), "ech": ECH, "parts": bornes, "expr": {}, "visages": {}}
+blocs, tete = [], {"ech": ECH, "expr": {}, "visages": {}}
 
 
 def ajoute(a):
@@ -147,43 +273,98 @@ def ajoute(a):
     return o
 
 
-tete["tris"] = [ajoute(idx), int(idx.size)]
-tete["levres"] = ajoute((levres * 255).astype(np.uint8))
-oeil = {"G": sommets("helper-l-eye"), "D": sommets("helper-r-eye")}
-oeil = {k: [i for i in v if i in set(sommets("helper-%s-eye" % ("l" if k == "G" else "r")))
-            and not any(i in f for f, q in zip(F, G) if "eyelashes" in q)] for k, v in oeil.items()}
-peau = np.unique(idx.reshape(-1)[bornes["peau"][0]:sum(bornes["peau"])])
+def triangles(Q):
+    t = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]])
+    return t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])].astype(np.uint16)
+
+
+nP, nT, nD = pS.shape[0], tS.shape[0], dS.shape[0]
+tete.update(nPeau=nP, nTorse=nT, nDents=nD, bords=[len(b) for b in bords])
+for nom, Q in (("peau", pQ), ("torse", tQ), ("dents", dQ)):
+    t = triangles(Q)
+    tete["tris_" + nom] = [ajoute(t), int(t.size)]
+octet = lambda a: ajoute((np.clip(a, 0, 1) * 255).round().astype(np.uint8))
+tete["levres"] = octet(contour(pS @ V[pi]))
+tete["dedans"] = octet(pS @ dedans[pi])
+# le bord des paupières : la ligne sombre d'où partent les cils
+fin_cil = np.zeros(pS.shape[0])
+for b, force in zip(bords, (1, .55, 1, .55)):
+    ligne = np.concatenate([V[b[i]] + (V[b[i + 1]] - V[b[i]]) * np.linspace(0, 1, 9)[:, None] for i in range(len(b) - 1)])
+    d = np.linalg.norm((pS @ V[pi])[:, None] - ligne[None], axis=2).min(1)
+    fin_cil = np.maximum(fin_cil, force * lisse(.052, .006, d))
+# même canal, plus bas sur le visage : la ligne entre les lèvres
+B = pS @ V[pi]
+fin_cil = np.maximum(fin_cil, lisse(.016, .004, np.abs(B[:, 1] - 6.609)) * lisse(.262, .235, np.abs(B[:, 0])) * (B[:, 2] > 1.37))
+tete["cils"] = octet(fin_cil)
+
+oeil = {k: sommets("helper-%s-eye" % c) for k, c in (("G", "l"), ("D", "r"))}
+oeil = {k: [i for i in v if not any(i in f for f, q in zip(F, G) if "eyelashes" in q)] for k, v in oeil.items()}
 for nom, traits in VISAGES.items():
     P = V.copy()
     for t, w in traits.items():
         for c in ([t.replace("*", "l"), t.replace("*", "r")] if "*" in t else [t]):
             P += w * delta([c], n)
+    # les bras retombent le long du corps
+    ep, co = P[sommets("joint-l-shoulder")].mean(0), P[sommets("joint-l-elbow")].mean(0)
+    axe = (co - ep)[:2] / np.linalg.norm((co - ep)[:2])
+    a = -.44
+    for s in (1, -1):
+        q = (P[:, :2] - ep[:2] * [s, 1]) * [s, 1]
+        long, trav = q @ axe, q[:, 0] * axe[1] - q[:, 1] * axe[0]      # trav > 0 : sous le bras
+        w = lisse(-.30, .55, long) * (1 - lisse(.42, .80, trav)) * (P[:, 0] * s > .8)
+        c, si = np.cos(a * w), np.sin(a * w)
+        x, y = q[:, 0] * c - q[:, 1] * si, q[:, 0] * si + q[:, 1] * c
+        P[:, 0], P[:, 1] = np.where(w > 0, (x + ep[0]) * s, P[:, 0]), np.where(w > 0, y + ep[1], P[:, 1])
     # même cadrage pour toutes : hauteur du crâne = 2, yeux à y = 0
     yeux = {k: P[v] for k, v in oeil.items()}
     cy = np.mean([y.mean(0) for y in yeux.values()], axis=0)
-    haut = P[utiles][peau][:, 1].max()
-    menton = P[sommets("joint-jaw"), 1].mean()
+    haut, menton = P[pi][:, 1].max(), P[sommets("joint-jaw"), 1].mean()
     s = 2.0 / (haut - menton)
     dep = np.array([0, cy[1], cy[2] - .9])
-    Q = (P - dep) * s
-    visage = {"s": s, "p": ajoute(np.round(Q[utiles] * ECH).astype(np.int16))}
-    for k, v in yeux.items():
-        y = (v - dep) * s
+    W = (P - dep) * s
+    # un cou plus long et plus fin, des épaules plus basses
+    y, axe_z = W[:, 1].copy(), -.02 + .10 * (W[:, 1] + 1.2)
+    k = lisse(-.95, -1.35, y) * 1.0
+    f = 1 - .15 * lisse(-.80, -1.15, y) * lisse(-1.95, -1.55, y) * lisse(1.15, .75, np.abs(W[:, 0])) * lisse(.72, .48, W[:, 2])
+    W[:, 0] *= f
+    W[:, 2] = axe_z + (W[:, 2] - axe_z) * f
+    W[:, 1] = y - .03 * k
+    # des traits plus doux : bas du visage plus court et plus fin, yeux un peu plus grands
+    court, fin_m, grand = TRAITS[nom]
+    bas_v = lisse(-.20, -.45, y) * lisse(-.35, .10, W[:, 2])
+    W[:, 1] += bas_v * court * np.clip(-.30 - y, 0, .85)
+    W[:, 0] *= 1 - fin_m * lisse(-.25, -.95, y) * lisse(-.20, .35, W[:, 2]) * lisse(-1.45, -1.05, y)
+    for q in oeil.values():
+        c = W[q].mean(0)
+        d = np.hypot((W[:, 0] - c[0]) * .85, W[:, 1] - c[1])
+        W += (W - c) * (grand * lisse(.36, .12, d) * lisse(.30, .60, W[:, 2]))[:, None]
+    # une carrure de jeune fille
+    W[:, 0] *= 1 - CARRURE[nom] * lisse(-1.35, -1.75, y) * lisse(.35, 1.0, np.abs(W[:, 0]))
+    ent = lambda a: ajoute(np.round(a * ECH).astype(np.int16))
+    Pp, Tt = pS @ W[pi], tS @ W[ti]
+    v = {"s": s, "peau": ent(Pp), "torse": ent(Tt), "dents": ent(W[di]), "bord": ent(W[bi])}
+    T3 = triangles(pQ).astype(int)
+    g0 = np.concatenate([W[pi]]); ids = np.full(n, -1); ids[pi] = np.arange(len(pi))
+    Tg = np.concatenate([ids[PEAU][:, [0, 1, 2]], ids[PEAU][:, [0, 2, 3]]])
+    ao = occlusion(g0, normales(g0, ids[PEAU]), Tg)
+    v["ombre"] = octet(np.clip(pS @ ao, 0, 1))
+    for k, y in yeux.items():
+        y = W[oeil[k]]
         c = (y.max(0) + y.min(0)) / 2
-        visage["oeil" + k] = [*np.round(c, 4).tolist(), round(float((y.max(0) - y.min(0))[0] / 2), 4)]
-    q = Q[utiles][peau]
-    crane = q[(q[:, 1] > .15) & (np.abs(q[:, 0]) < 1.2)]
-    visage["crane"] = [round(float(x), 4) for x in (*crane.min(0), *crane.max(0))]
-    cou = q[(q[:, 1] < -1.35) & (q[:, 1] > -1.5)]
-    visage["cou"] = [round(float(x), 4) for x in (*cou.min(0), *cou.max(0))]
-    visage["menton"] = round(float((menton - dep[1]) * s), 4)
-    tete["visages"][nom] = visage
-    print(nom, visage)
-for k, d in expr.items():
-    i = np.where(np.linalg.norm(d, axis=1) > 4e-4)[0]
-    tete["expr"][k] = [ajoute(i.astype(np.uint16)), ajoute(np.round(d[i] * ECH).astype(np.int16)), len(i)]
+        v["oeil" + k] = [*np.round(c, 4).tolist(), round(float((y.max(0) - y.min(0))[0] / 2), 4)]
+    crane = Pp[(Pp[:, 1] > .15) & (np.abs(Pp[:, 0]) < 1.2)]
+    v["crane"] = [round(float(x), 4) for x in (*crane.min(0), *crane.max(0))]
+    v["menton"] = round(float((menton - dep[1]) * s), 4)
+    for k, j in (("cou", "joint-neck"), ("epaule", "joint-l-shoulder"), ("clavicule", "joint-l-clavicle")):
+        v[k] = [round(float(x), 4) for x in W[sommets(j)].mean(0)]
+    tete["visages"][nom] = v
+    print(nom, v)
+for k, d in EX.items():
+    e = np.concatenate([pS @ d[pi], d[bi], d[di]])         # peau, puis bords des paupières, puis dents
+    i = np.where(np.linalg.norm(e, axis=1) > 4e-4)[0]
+    tete["expr"][k] = [ajoute(i.astype(np.uint16)), ajoute(np.round(e[i] * ECH).astype(np.int16)), len(i)]
 en_tete = json.dumps(tete, separators=(",", ":")).encode()
 en_tete += b" " * (-len(en_tete) % 4)
 with open(SORTIE, "wb") as f:
     f.write(struct.pack("<I", len(en_tete)) + en_tete + b"".join(blocs))
-print(len(utiles), "sommets,", len(tris), "triangles,", os.path.getsize(SORTIE) // 1024, "Ko")
+print(nP, "+", nT, "+", nD, "sommets,", os.path.getsize(SORTIE) // 1024, "Ko")
