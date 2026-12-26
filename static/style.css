@@ -20,6 +20,7 @@
     --teinte: #7cc7ea;          /* la couleur de l'entité active */
     --teinte-fond: 124, 199, 234;
     --erreur: #ff8d86;
+    --imp1: #9189a3; --imp2: #b3a0ec; --imp3: #ecc65c;   /* importance : banal, notable, moment fort */
     /* couleurs du tableau de bord */
     --jaune-dore: #e8c84a;
     --jaune-dore-clair: #f5dc7a;
@@ -42,12 +43,13 @@
     --bordure: #1a1220;
     --erreur: #a30d24;
     --teinte: #1f6fb8;
+    --imp1: #76697a; --imp2: #2f62a3; --imp3: #c8102e;
     color-scheme: light;
 }
 :root[data-style="manga"][data-entite="elise"] { --teinte: #b10f2a; }
 :root[data-style="manga"][data-entite="gloria"] { --teinte: #94600a; }
 /* figurine : fenêtres de dialogue d'un jeu de rôle ; f0, f1, f2 = la couleur des fenêtres de chaque entité */
-:root[data-style="figurine"] { --f0: #10163c; --f1: #1c2a68; --f2: #7fb4ea; --fond: #0b0d24; --carte: var(--f0); --texte: #f6f2e6; --texte-doux: #b3b0cc; --or: var(--f2); --or-clair: #ffe08a; --bordure: var(--f2); --teinte: var(--f2); }
+:root[data-style="figurine"] { --f0: #10163c; --f1: #1c2a68; --f2: #7fb4ea; --fond: #0b0d24; --carte: var(--f0); --texte: #f6f2e6; --texte-doux: #b3b0cc; --or: var(--f2); --or-clair: #ffe08a; --bordure: var(--f2); --teinte: var(--f2); --imp1: #a9a5c4; --imp2: #79c4f2; --imp3: #ffd84a; }
 :root[data-style="figurine"][data-entite="elise"] { --teinte: #ff9a86; --f0: #35091f; --f1: #6a1230; --f2: #ff9a86; --fond: #1a0614; }
 :root[data-style="figurine"][data-entite="gloria"] { --teinte: #f0c04c; --f0: #231634; --f1: #46305a; --f2: #f0c04c; --fond: #130c1f; }
 
@@ -94,6 +96,9 @@ button:disabled { cursor: wait; opacity: .5; }
 .choix.petit { gap: .9rem; } .choix.petit button { font: 400 .95rem/1 Gelasio, Georgia, serif; }
 .choix button:hover:not(:disabled) { color: var(--texte); }
 .choix button[aria-pressed="true"] { color: var(--texte); border-color: var(--teinte); }
+/* les apparences : seule l'active se voit ; les autres se déplient quand on passe dessus */
+.apparences { gap: 0 !important; margin-left: -.9rem; } .apparences .style-bouton { overflow: hidden; white-space: nowrap; transition: max-width .3s, opacity .25s, margin .3s; max-width: 6rem; margin-left: .9rem; }
+.apparences:not(:hover, :focus-within, .ouvert) .style-bouton:not([aria-pressed="true"]) { max-width: 0; margin-left: 0; opacity: 0; padding-inline: 0; }
 .lien-admin { font-size: .95rem; color: var(--texte-doux); text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: .3em; }
 .lien-admin:hover { color: var(--texte); }
 
@@ -138,8 +143,10 @@ button:disabled { cursor: wait; opacity: .5; }
 .message.attente .contenu { font-style: italic; color: var(--texte-doux); animation: pulse 1.6s infinite; }
 .message.silence .contenu { font-style: italic; color: var(--texte-doux); letter-spacing: .3em; }
 .message.erreur, .message.erreur .nom { color: var(--erreur); }
-.importance { margin-left: .6rem; font: .5rem/1 Gelasio, serif; letter-spacing: .25em; vertical-align: .2em; color: var(--or); opacity: .85; }
-.importance-1 { opacity: .5; }
+/* l'importance de l'échange : une jauge et un mot, sous la réponse */
+.memoire { display: flex; align-items: center; gap: .6rem; margin-top: -1rem; font-size: .88rem; line-height: 1.2; color: var(--c, var(--texte-doux)); cursor: help; align-self: flex-start; animation: apparition .5s ease; }
+.jauge { display: inline-flex; align-items: flex-end; gap: 3px; } .jauge i { width: 7px; border: 1px solid currentColor; opacity: .55; } .jauge i:nth-child(1) { height: 7px; } .jauge i:nth-child(2) { height: 11px; } .jauge i:nth-child(3) { height: 15px; } .jauge i.plein { background: currentColor; opacity: 1; }
+.memoire-1 { --c: var(--imp1); } .memoire-2 { --c: var(--imp2); } .memoire-3 { --c: var(--imp3); font-size: 1rem; }
 .pensee { max-width: 40rem; color: var(--texte-doux); font-size: .92em; }
 .pensee summary { cursor: pointer; font-style: italic; }
 .pensee .contenu { white-space: pre-wrap; padding: .6rem 0 0 1rem; }
@@ -176,8 +183,9 @@ button:disabled { cursor: wait; opacity: .5; }
 [data-style="manga"] .message.alice::after { content: ""; position: absolute; left: -21px; bottom: 26px; width: 26px; height: 23px; background: #fffdf6; clip-path: polygon(0 100%, 100% 0, 100% 74%); }
 [data-style="manga"] .message.toi { text-align: left; background: #1a1220; color: #fbf6ea; padding: .7rem 1.1rem .8rem; }
 [data-style="manga"] .message.toi .nom { color: #ff9a92; }
-[data-style="manga"] .message.toi .importance { color: #ff9a92; }
-[data-style="manga"] .message .importance { color: #c8102e; }
+/* un tampon encreur pour les moments forts */
+[data-style="manga"] .memoire { margin-left: 1.9rem; margin-top: -.9rem; }
+[data-style="manga"] .memoire-3 { border: 3px double currentColor; padding: .3rem .7rem; transform: rotate(-2.5deg); text-transform: uppercase; letter-spacing: .08em; font-size: .9rem; font-weight: 700; }
 [data-style="manga"] #saisie { border: 3px solid #1a1220; }
 [data-style="manga"] #formulaire button { background: #c8102e; color: #fff; }
 [data-style="manga"] #formulaire button:hover { background: #1a1220; }
@@ -193,6 +201,8 @@ button:disabled { cursor: wait; opacity: .5; }
 [data-style="figurine"] .cartouche h2 { font-size: 2.4rem; }
 [data-style="figurine"] .message.alice { padding: 1rem 1.4rem 1.1rem; }
 [data-style="figurine"] .message.toi { text-align: left; padding: .7rem 1.2rem .8rem; border-color: var(--texte-doux); }
+/* la rareté d'un objet : des étoiles en gros pixels */
+[data-style="figurine"] .memoire { margin-left: .4rem; } [data-style="figurine"] .jauge i { width: 16px; height: 16px; border: 0; background: currentColor; opacity: .22; clip-path: polygon(6px 0, 10px 0, 10px 4px, 16px 4px, 16px 8px, 12px 8px, 12px 12px, 14px 12px, 14px 16px, 10px 16px, 10px 14px, 6px 14px, 6px 16px, 2px 16px, 2px 12px, 4px 12px, 4px 8px, 0 8px, 0 4px, 6px 4px); } [data-style="figurine"] .jauge i.plein { opacity: 1; }
 [data-style="figurine"] .gestes button { background: var(--f0); border: 3px solid var(--f2); border-radius: 0; }
 [data-style="figurine"] .gestes button:hover:not(:disabled) { background: var(--f2); color: var(--f0); }
 [data-style="figurine"] #formulaire button { background: var(--f2); color: var(--f0); border-radius: 0; clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); }

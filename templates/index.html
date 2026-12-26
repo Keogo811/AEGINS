@@ -24,11 +24,7 @@
         {% endfor %}
     </nav>
     <div class="reglages">
-        <div class="choix petit" role="group" aria-label="Apparence">
-            <button type="button" class="style-bouton" data-apparence="gravure" title="Pour présenter le projet">Gravure</button>
-            <button type="button" class="style-bouton" data-apparence="manga" title="Dessiné à la main, façon carnet">Manga</button>
-            <button type="button" class="style-bouton" data-apparence="figurine" title="Figurines en pied, décors en pixel art">Figurine</button>
-        </div>
+        {% include "_apparence.html" %}
         <div class="choix petit" role="group" aria-label="Cerveau">
             <button type="button" class="cerveau-bouton" data-backend="ollama" title="Modèle local (Ollama)">Local</button>
             <button type="button" class="cerveau-bouton" data-backend="groq" title="Modèle distant (Groq)">Groq</button>

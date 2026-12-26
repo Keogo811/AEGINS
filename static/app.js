@@ -1,6 +1,7 @@
 /* La page de conversation : le dialogue, les réglages, et l'avatar qui joue ce qu'elle dit. */
 import { monter, MOTS } from './avatar/avatar.js';
 import { creerVoix, syllabes } from './voix.js';
+import { menuApparence } from './apparence.js';
 
 const { entite, nom, backend } = window.AEGINS, racine = document.documentElement, $ = id => document.getElementById(id);
 const conv = $('conversation'), saisie = $('saisie'), lent = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,16 +27,9 @@ son.addEventListener('click', () => { voix.basculer(); majSon(); }); majSon();
 
 /* ---------- l'apparence ---------- */
 const presente = () => racine.dataset.style === 'gravure';
-function majStyle() {
-  document.querySelectorAll('.style-bouton').forEach(b => b.setAttribute('aria-pressed', b.dataset.apparence === racine.dataset.style));
-  /* « Gravure » sert à présenter le projet : le ton y est neutre */
-  saisie.placeholder = presente() ? `Écrire à ${nom}…` : 'Écris à ta fille…';
-}
-document.querySelectorAll('.style-bouton').forEach(b => b.addEventListener('click', async () => {
-  racine.dataset.style = b.dataset.apparence; try { localStorage.setItem('aegins-style', b.dataset.apparence); } catch (e) { /* navigation privée */ }
-  majStyle(); await avatar?.style(b.dataset.apparence);
-}));
-majStyle();
+/* « Gravure » sert à présenter le projet : le ton y est neutre */
+function majStyle() { saisie.placeholder = presente() ? `Écrire à ${nom}…` : 'Écris à ta fille…'; }
+menuApparence(s => { majStyle(); avatar?.style(s); }); majStyle();
 
 /* ---------- le dialogue ---------- */
 const enBas = () => conv.scrollHeight - conv.scrollTop - conv.clientHeight < 90;
@@ -43,14 +37,17 @@ function suivre(force) { if (force) conv.scrollTop = conv.scrollHeight; }
 conv.addEventListener('scroll', () => { $('remonter').hidden = conv.scrollTop < 400; });
 $('remonter').addEventListener('click', () => conv.scrollTo({ top: 0, behavior: lent ? 'auto' : 'smooth' }));
 
-function badge(importance) {
-  const b = document.createElement('span'); b.className = 'importance importance-' + importance; b.textContent = '●'.repeat(importance);
-  b.title = `Importance évaluée : ${importance}/3`; b.setAttribute('aria-label', b.title); return b;
+/* Sous la réponse : ce que l'échange devient dans la mémoire (1 à 3, évalué par le modèle rapide). */
+const SOUVENIR = { 1: ['souvenir banal', 'Il sortira du contexte avec le temps.'], 2: ['souvenir notable', 'Il pourra revenir plus tard dans une conversation.'], 3: ['moment fort', 'Il revient en priorité dans les prochaines conversations.'] };
+function souvenir(apres, n) {
+  if (!SOUVENIR[n]) return; const p = document.createElement('p'), jauge = document.createElement('span'), mot = document.createElement('span'); p.className = 'memoire memoire-' + n; jauge.className = 'jauge'; jauge.setAttribute('aria-hidden', 'true');
+  for (let i = 1; i <= 3; i++) { const b = document.createElement('i'); if (i <= n) b.className = 'plein'; jauge.append(b); }
+  mot.textContent = SOUVENIR[n][0]; p.title = `Importance ${n} sur 3. ${SOUVENIR[n][1]}`; p.append(jauge, mot); const bas = enBas(); apres.after(p); suivre(bas);
 }
-function bloc(role, qui, texte, importance) {
+function bloc(role, qui, texte) {
   $('accueil')?.remove(); const div = document.createElement('div'), label = document.createElement('span'), contenu = document.createElement('div');
   div.className = 'message ' + role; label.className = 'nom'; label.textContent = qui; contenu.className = 'contenu'; contenu.textContent = texte;
-  if (importance) label.append(badge(importance)); div.append(label, contenu); conv.append(div); suivre(true); return div;
+  div.append(label, contenu); conv.append(div); suivre(true); return div;
 }
 function blocPensee(texte) {
   const d = document.createElement('details'), s = document.createElement('summary'), c = document.createElement('div');
@@ -60,8 +57,8 @@ function blocPensee(texte) {
 /* Elle parle : le texte arrive phrase par phrase, et le visage change avec lui. Un clic affiche tout. */
 let passer = null;
 async function dire(data) {
-  const suite = data.humeurs?.length ? data.humeurs : [{ texte: data.reponse, humeur: 'neutre', force: 0 }], div = bloc('alice', nom, '', data.importance), c = div.querySelector('.contenu');
-  if (!data.reponse.trim()) { div.classList.add('silence'); c.textContent = 'silence'; humeur('retrait', .9); return; }
+  const suite = data.humeurs?.length ? data.humeurs : [{ texte: data.reponse, humeur: 'neutre', force: 0 }], div = bloc('alice', nom, ''), c = div.querySelector('.contenu');
+  if (!data.reponse.trim()) { div.classList.add('silence'); c.textContent = 'silence'; humeur('retrait', .9); return div; }
   let vite = lent, visage = false; passer = () => { vite = true; }; div.addEventListener('click', passer, { once: true });
   for (const s of suite) {
     /* une phrase neutre garde l'humeur précédente, un peu retombée */
@@ -73,18 +70,17 @@ async function dire(data) {
     for (let i = 0; i < s.texte.length && !vite; i += 2) { const bas = enBas(); while (y < Y.length && Y[y].i < i) y++; if (y < Y.length && Y[y].i < i + 2 && !document.hidden) { voix.chanter(Y[y], s.humeur, y >= Y.length - 2 ? (question ? 4 : -2) : 0); y++; } n.data = s.texte.slice(0, i + 2); suivre(bas); await pause(document.hidden ? 0 : /[,;:]/.test(s.texte[i]) ? 130 : 46); }
     n.data = s.texte; avatar?.parler(false); if (!vite) await pause(170);
   }
-  avatar?.parler(false); passer = null; suivre(enBas());
+  avatar?.parler(false); passer = null; suivre(enBas()); return div;
 }
 
 $('formulaire').addEventListener('submit', async e => {
   e.preventDefault(); const msg = saisie.value.trim(); if (!msg) return; saisie.value = ''; passer?.(); voix.ouvrir();
-  const moi = bloc('toi', 'Toi', msg), attente = bloc('alice', nom, 'réfléchit…'); attente.classList.add('attente'); humeur('pensive', 1);
+  bloc('toi', 'Toi', msg); const attente = bloc('alice', nom, 'réfléchit…'); attente.classList.add('attente'); humeur('pensive', 1);
   try {
     const r = await fetch('/parler', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg }) });
     if (!r.ok) throw Error(r.status === 500 ? 'Le modèle n’a pas répondu (limite de tokens Groq atteinte ?). Le détail est dans la console du serveur.' : `Erreur ${r.status}`);
     const data = await r.json(); attente.remove(); if (data.pensee) blocPensee(data.pensee);
-    if (data.importance) moi.querySelector('.nom').append(badge(data.importance));
-    await dire(data);
+    souvenir(await dire(data), data.importance);
   } catch (err) { attente.remove(); humeur('neutre', 0); bloc('erreur', 'Erreur', err.message); }
 });
 
