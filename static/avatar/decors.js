@@ -1,4 +1,4 @@
-/* Les décors du style « Pixel », peints point par point. creerDecor(nom, w, h) rend une fonction (t, humeur, force)
+/* Les décors en pixel art du style « Figurine », peints point par point. creerDecor(nom, w, h) rend une fonction (t, humeur, force)
    qui donne une image de w × 2h : en haut le fond, en bas ce qui passe devant (neige, pétales, bulle d'émotion). */
 import { hasard, T, mix, borne } from './moteur.js';
 
@@ -33,7 +33,7 @@ const SCENES = {
     for (let y = 6; y < h; y += 42) { P.r(0, y + 36, w, 5, bois[3]); P.r(0, y + 36, w, 1, bois[4]); P.r(0, y + 41, w, 1, bois[0]); for (let x = 0; x < w;) { if (r() < .06) { x += 5; continue; } const e = 4 + Math.floor(r() * 6), H = 22 + Math.floor(r() * 13), [a, b] = LIV[Math.floor(r() * LIV.length)]; P.r(x, y + 36 - H, e, H, a); P.r(x + 1, y + 36 - H, 1, H, b); P.r(x + e - 1, y + 36 - H, 1, H, bois[0]); if (e > 5) { P.r(x + 1, y + 40 - H, e - 2, 2, or[1]); P.r(x + 1, y + 28, e - 2, 1, or[0]); } x += e; } }
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = Math.abs(x - cx) / (w * .5); if (trame(x, y, (d - .45) * 1.1 + y / h * .35)) P.p(x, y, bois[0]); }
     /* la fenêtre en arc */
-    const R = lf, yb = Math.round(h * .92), dans = (x, y, m = 0) => { const dx = Math.abs(x - cx); return dx < R - m && y < yb - m && (y > ht + R ? true : dx * dx + (y - ht - R) ** 2 < (R - m) ** 2); }, mx = cx - Math.round(R * .60), my = ht + Math.round(R * .62), Rm = Math.round(R * .30);
+    const R = lf, yb = Math.round(h * .92), dans = (x, y, m = 0) => { const dx = Math.abs(x - cx); return dx < R - m && y < yb - m && (y > ht + R ? true : dx * dx + (y - ht - R) ** 2 < (R - m) ** 2); }, mx = cx, my = Math.round(h * .38), Rm = Math.round(R * .70);
     for (let y = 0; y < yb; y++) for (let x = cx - R; x <= cx + R; x++) { if (!dans(x, y)) continue; if (!dans(x, y, 6)) { P.p(x, y, dans(x, y, 2) ? (dans(x, y, 4) ? bois[2] : or[1]) : bois[0]); continue; } const v = borne(y / h * 1.05 + .28 * Math.exp(-(((x - mx) ** 2 + (y - my) ** 2) / (R * R * .5))), 0, .999) * 5, k = Math.floor(v); P.p(x, y, nuit[trame(x, y, v - k) ? k + 1 : k]); }
     for (let i = 0; i < 70; i++) { const x = cx - R + Math.floor(r() * 2 * R), y = Math.floor(r() * h * .6); if (dans(x, y, 9)) P.p(x, y, lune[i % 3]); }
     P.disque(mx, my, Rm, (a, b, x, y) => { const cr = Math.hypot(a - .3, b + .25) < .24 || Math.hypot(a + .35, b - .2) < .30 || Math.hypot(a - .1, b - .55) < .17; return cr ? (trame(x, y, .55) ? lune[0] : lune[1]) : a + b > .75 && trame(x, y, .6) ? lune[1] : lune[2]; });
@@ -114,7 +114,7 @@ export function creerDecor(nom, w, h) {
     if (humeur === 'tristesse' || humeur === 'peur') for (let i = 0; i < 70 * f; i++) { const [x0, y0, v] = G[i % 70], P = i % 3 ? Q : V, x = x0 * w * 1.2 - ((t * 60 * (1 + v)) % 30), y = ((y0 * h + t * (190 + v * 90)) % (h + 12)) - 12; for (let k = 0; k < 6 + v * 5; k++) P.p(x - k * .25, y + k, S.pluie); }
     if (humeur === 'colere' && f > .2) for (let i = 0; i < 26; i++) { const g = (i + Math.floor(t * 12) * .37) / 26 * T, R = Math.hypot(w, h) * .5; for (let k = .74 + G[i][0] * .12; k < 1; k += .004) Q.p(w / 2 + Math.cos(g) * R * k, h * .45 + Math.sin(g) * R * k, i % 2 ? [255, 236, 210] : [216, 40, 50]); }
     /* la bulle : elle saute à l'écran quand l'humeur change */
-    const s = SIGNES[humeur], e = t - depuis; if (s && f > .15 && e < 7) { const saut = Math.round(e < .3 ? 6 * Math.sin(e / .3 * Math.PI) : Math.sin(e * 3) * 1), L = 23, H = 19, x = Math.round(w * .5 + Math.min(w * .5 - 26, h * .335)) - 8, y = Math.max(4, Math.round(h * .06)) - saut + 2, bl = [250, 246, 236], bo = [38, 26, 48]; V.r(x + 1, y, L - 2, H, bo); V.r(x, y + 1, L, H - 2, bo); V.r(x + 2, y + 1, L - 4, H - 2, bl); V.r(x + 1, y + 2, L - 2, H - 4, bl); for (let k = 0; k < 6; k++) { V.r(x + 4, y + H - 1 + k, 7 - k, 1, bl); V.p(x + 3, y + H - 1 + k, bo); V.p(x + 11 - k, y + H - 1 + k, bo); } V.p(x + 4, y + H + 5, bo); V.colle(s, x + 5, y + 4, SP); }
+    const s = SIGNES[humeur], e = t - depuis; if (s && f > .15 && e < 7) { const saut = Math.round(e < .3 ? 6 * Math.sin(e / .3 * Math.PI) : Math.sin(e * 3) * 1), L = 23, H = 19, x = Math.round(w * .5 + Math.min(w * .5 - 26, h * .30)) - 8, y = Math.max(4, Math.round(h * .06)) - saut + 2, bl = [250, 246, 236], bo = [38, 26, 48]; V.r(x + 1, y, L - 2, H, bo); V.r(x, y + 1, L, H - 2, bo); V.r(x + 2, y + 1, L - 4, H - 2, bl); V.r(x + 1, y + 2, L - 2, H - 4, bl); for (let k = 0; k < 6; k++) { V.r(x + 4, y + H - 1 + k, 7 - k, 1, bl); V.p(x + 3, y + H - 1 + k, bo); V.p(x + 11 - k, y + H - 1 + k, bo); } V.p(x + 4, y + H + 5, bo); V.colle(s, x + 5, y + 4, SP); }
     out.data.set(Q.d); out.data.set(V.d, w * h * 4); return out;
   };
 }

@@ -1,16 +1,16 @@
 /* Monte un avatar dans un élément de la page.
-     const a = await monter(boite, 'alice', 'gravure');   // ou 'manga', 'pixel'
+     const a = await monter(boite, 'alice', 'gravure');   // ou 'manga', 'figurine'
      a.humeur('joie', .8);  a.parler(true);  a.regarder([x, y]);  a.style('manga');
    L'avatar ne lit jamais le texte : il joue l'humeur qu'on lui donne. */
 import { creerRig, MOTS } from './rig.js';
 import { creerGravure } from './gravure.js';
 import { creerManga } from './manga.js';
-import { creerPixel } from './pixel.js';
+import { creerFigurine } from './figurine.js';
 import { halo } from './halo.js';
 
 export { MOTS };
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
-const PEINTRES = { gravure: creerGravure, manga: creerManga, pixel: creerPixel }, peintre = (toile, entite, style, options) => (PEINTRES[style] || creerGravure)(toile, entite, options);
+const PEINTRES = { gravure: creerGravure, manga: creerManga, figurine: creerFigurine }, peintre = (toile, entite, style, options) => (PEINTRES[style] || creerGravure)(toile, entite, options);
 /* sans WebGL2 (très vieux navigateur), une image fixe remplace l'avatar */
 function secours(toile, entite) { const i = new Image(); i.src = `/static/avatar/secours-${['elise', 'gloria'].includes(entite) ? entite : 'alice'}.webp`; i.className = 'avatar-secours'; i.alt = ''; toile.replaceWith(i); return { dessiner() {}, detruire() { i.remove(); } }; }
 
