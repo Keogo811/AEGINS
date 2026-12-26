@@ -185,7 +185,7 @@ Chaque entité a un visage en 3D, dessiné en temps réel dans le navigateur par
 
 ### 3.8. Tableau de bord et benchmark
 
-**Tableau de bord** (`/admin`, lecture seule, même authentification). D'abord une fiche par entité, côte à côte : portrait animé, messages, jours actifs, mots par réponse, importance des souvenirs (mêmes mots et mêmes couleurs que dans la conversation), activité par jour et résumé de soi actuel. Ensuite les tableaux : comparaison (périodes, journal, ruminations, échos en pause) et dernier benchmark, où un trait marque le hasard sur chaque barre. Il suit l'apparence choisie dans la conversation.
+**Tableau de bord** (`/admin`, lecture seule, même authentification). D'abord une fiche par entité, côte à côte : portrait, messages, jours actifs, mots par réponse, importance des souvenirs (mêmes mots et mêmes couleurs que dans la conversation), activité par jour et résumé de soi actuel. Ensuite les tableaux : comparaison (périodes, journal, ruminations, échos en pause) et dernier benchmark, où un trait marque le hasard sur chaque barre. Il suit l'apparence choisie dans la conversation.
 
 **Benchmark de distinction** (`python aegins.py benchmark`) : un classifieur bayésien naïf, en Python pur, tente de deviner quelle entité a écrit chaque texte. Il est validé en « leave-one-out », avec les prénoms masqués. Deux corpus (journal, réponses) sont testés en deux variantes : *tous les mots* et *style seul* (mots-outils). Les résultats sont enregistrés dans `data/benchmarks/` et affichés dans le tableau de bord. Deux compléments servent quand les entités ne sont pas comparables telles quelles :
 - **à effectif égal** : le même nombre de textes pour chacune, pour qu'une entité récente ne soit pas écrasée par les autres ;
