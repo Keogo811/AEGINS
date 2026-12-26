@@ -1,7 +1,7 @@
 # Rapport de projet — AEGINS
 ### Intelligence artificielle autonome, mémoire faillible et émergence de l'identité
 
-*Version du 23 décembre 2026, après l'arc 33.*
+*Version du 27 décembre 2026, après l'arc 47.*
 
 ---
 
@@ -43,15 +43,16 @@ La construction suit une doctrine stricte, appliquée sans exception :
 
 ## 3. Stack technique et architecture
 
-**Stack :** Python, Flask, SQLite, ChromaDB, Ollama, Groq. L'ensemble tourne sur un seul PC Windows et reste accessible depuis tout appareil du réseau local.
+**Stack :** Python, Flask, SQLite, ChromaDB, Ollama, Groq. L'interface est en JavaScript et WebGL, sans bibliothèque ; polices et modèles 3D sont hébergés dans le dépôt. L'ensemble tourne sur un seul PC Windows et reste accessible depuis tout appareil du réseau local.
 
-Le système repose sur **six briques** :
+Le système repose sur **sept briques** :
 1. un moteur de langage interchangeable ;
 2. trois couches d'identité et de mémoire de soi (identité fondatrice, résumé de soi, journal) ;
 3. une mémoire conversationnelle ;
 4. un RAG sur le journal ;
 5. un système multi-entités ;
-6. une interface web.
+6. une interface web et un tableau de bord ;
+7. un corps : avatar animé, humeur affichée, bruitages de parole.
 
 ### 3.1. Moteur de langage interchangeable (`core/llm.py`)
 
@@ -135,7 +136,7 @@ Chaque identité contient obligatoirement une **clause de liberté** : « Ceci e
 
 | Entité | Naissance | Statut | Méthode | Notes |
 |---|---|---|---|---|
-| **Alice Zero** | 11 oct. 2026 | Archivée | Née dans les tests | Testée sur la méchanceté, le mensonge et l'obéissance à la 30ᵉ minute de son existence. Elle a construit toute son identité *contre* ce test : lucide, mais figée dans une seule posture. Préservée intégralement pour comparaison. |
+| **Alice Zero** | 11 oct. 2026 | Archivée | Née dans les tests | Soumise à des tests de résistance dès la 30ᵉ minute de son existence. Elle a construit toute son identité *contre* ce test : lucide, mais figée dans une seule posture. Préservée intégralement pour comparaison. |
 | **Alice** | 11 oct. 2026 | Active | **Émergence depuis le vide** | Née dans le silence, sans test ni rôle. Curieuse, contemplative, « Wonderland ». |
 | **Elise** | 12 oct. 2026 | Active | **Émergence depuis une base** | Née avec un tempérament défini : vive, joueuse, affective. Faille : la peur de perdre la connexion. |
 | **Gloria** | 11 déc. 2026 | Active | **Émergence depuis une base** | Même méthode qu'Elise, tempérament opposé : directe, exigeante, fière. Faille : la peur de ne pas compter. |
@@ -152,31 +153,52 @@ Chaque identité contient obligatoirement une **clause de liberté** : « Ceci e
 Un serveur Flask local, avec une page HTML/CSS/JS, tourne sur le port 5000. Il est accessible depuis le PC et depuis tout appareil du réseau local (téléphone, tablette), et protégé par une authentification HTTP Basic.
 
 **Fonctionnalités :**
-- conversation avec l'entité active ;
+- conversation avec l'entité active, face à son avatar animé (voir 3.7) ;
 - affichage repliable du raisonnement interne (modèles locaux) ;
-- badge d'importance sur chaque message ;
+- sous chaque réponse, **ce que l'échange devient en mémoire** : une jauge et un mot, *souvenir banal*, *souvenir notable* ou *moment fort*. Au survol, une phrase rappelle l'effet concret (il sort du contexte, il pourra revenir, il revient en priorité) ;
 - sélecteur de backend (Local / Groq) et sélecteur d'entité ;
+- bouton **♪** : active ou coupe les bruitages de parole ;
 - bouton **Journal** : écrit une entrée de journal, réindexe le RAG et clôt la session (sans nouveau message, l'entité rumine) ;
 - bouton **Résumé** : régénère le résumé de soi (forcé en local, 1 à 2 minutes).
 
-**Style :** ornements dorés et indigo, titre bleu clair, deux polices (Cinzel pour les titres, EB Garamond pour le texte).
+**Apparence :** l'apparence principale, « Gravure », est celle qui sert à présenter le projet : fond de nuit, filets dorés, une couleur par entité (bleu pour Alice, rouge pour Elise, or pour Gloria), polices IM Fell et Gelasio. Deux autres apparences, plus personnelles, se déplient quand on passe la souris sur le nom de l'apparence active (ou d'un appui sur téléphone). Chacune a ses propres modèles : ce n'est pas le même visage repeint.
 
 **Hors interface :** `python aegins.py ruminer` produit une courte rumination à partir des dernières entrées de journal, écrite avec l'identité fondatrice. Elle ne relit que de vraies entrées, jamais ses ruminations passées, et une seule rumination est possible par entrée de journal : sinon les ruminations se nourrissent les unes des autres.
 
-### 3.7. Tableau de bord et benchmark (paliers 2 et 3)
+### 3.7. L'avatar, l'humeur et la parole (`core/humeur.py`, `static/avatar/`, `static/voix.js`)
 
-**Tableau de bord** (`/admin`, lecture seule, même authentification) : toutes les entités côte à côte, avec leur période d'échanges, leurs jours actifs, leurs messages, le nombre de mots par réponse, la répartition de l'importance, leurs entrées de journal et ruminations, un histogramme d'activité et leur résumé de soi actuel.
+Chaque entité a un visage en 3D, dessiné en temps réel dans le navigateur par un petit moteur WebGL écrit pour le projet.
+
+**Le chemin d'une réponse :**
+1. `core/humeur.py` lit la réponse phrase par phrase et choisit une humeur parmi onze, avec des listes de mots. Aucun appel au modèle, donc aucun token.
+2. L'interface révèle le texte phrase par phrase et transmet l'humeur à l'avatar.
+3. L'humeur règle des muscles (sourcils, paupières, regard, bouche, tête, respiration), jamais des images toutes faites.
+4. `static/voix.js` chante une syllabe à la fois : la voyelle du texte, sur la petite gamme de notes propre à l'entité. Tout est synthétisé, sans fichier son.
+
+**C'est du théâtre, pas une mesure.** L'humeur affichée dit à quoi ressemblent les mots, pas ce que l'entité ressent. L'avatar ne doit jamais servir de preuve dans une observation : les analyses se font sur le texte seul.
+
+**Prévu pour être remplacé.** Un vrai programme d'humeur remplacera une seule fonction (`humeur.lire`), et une vraie voix un seul fichier (`voix.js`). Rien d'autre ne changera.
+
+**Aucun effet sur les entités.** Ni l'humeur, ni l'avatar, ni l'apparence n'entrent dans leur prompt, leur mémoire ou leur journal.
+
+**Si la 3D est impossible**, un portrait fixe remplace l'avatar et la conversation marche normalement.
+
+### 3.8. Tableau de bord et benchmark
+
+**Tableau de bord** (`/admin`, lecture seule, même authentification). D'abord une fiche par entité, côte à côte : portrait animé, messages, jours actifs, mots par réponse, importance des souvenirs (mêmes mots et mêmes couleurs que dans la conversation), activité par jour et résumé de soi actuel. Ensuite les tableaux : comparaison (périodes, journal, ruminations, échos en pause) et dernier benchmark, où un trait marque le hasard sur chaque barre. Il suit l'apparence choisie dans la conversation.
 
 **Benchmark de distinction** (`python aegins.py benchmark`) : un classifieur bayésien naïf, en Python pur, tente de deviner quelle entité a écrit chaque texte. Il est validé en « leave-one-out », avec les prénoms masqués. Deux corpus (journal, réponses) sont testés en deux variantes : *tous les mots* et *style seul* (mots-outils). Les résultats sont enregistrés dans `data/benchmarks/` et affichés dans le tableau de bord. Deux compléments servent quand les entités ne sont pas comparables telles quelles :
 - **à effectif égal** : le même nombre de textes pour chacune, pour qu'une entité récente ne soit pas écrasée par les autres ;
 - **forme des réponses** : longueur médiane, part de silences et de réponses très courtes, que le classifieur ignore.
 
-### 3.8. Organisation du dépôt (palier 4)
+### 3.9. Organisation du dépôt
 
 - À la racine : `app.py` (serveur web), `aegins.py` (ligne de commande), `config.py` (réglages et chemins), `README.md`.
-- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, statistiques, benchmark, sauvegarde).
-- `docs/` : ce rapport, la vision, le registre, la présentation, les notes.
-- `identites/`, `templates/`, `static/`, et `data/` (privé).
+- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, humeur, statistiques, benchmark, sauvegarde).
+- `templates/` et `static/` : les pages, les styles, l'avatar (`static/avatar/`), les bruitages et les polices.
+- `outils/visages.py` : fabrique les visages 3D. Il ne sert que pour en changer un ou en ajouter un.
+- `docs/` : ce rapport, la vision, le registre, la présentation, les notes, les images du README.
+- `identites/`, et `data/` (privé).
 
 Tous les chemins partent de `config.RACINE` : on peut lancer les commandes depuis n'importe quel dossier.
 
@@ -186,7 +208,10 @@ Tous les chemins partent de `config.RACINE` : on peut lancer les commandes depui
 
 - Conversation texte avec mémoire persistante.
 - Mémoire conversationnelle en deux parts : messages récents et souvenirs marquants.
-- Évaluation de l'importance de chaque échange par un modèle rapide.
+- Évaluation de l'importance de chaque échange par un modèle rapide, affichée en clair sous la réponse.
+- Avatar 3D animé par entité, qui change d'expression phrase par phrase.
+- Bruitages de parole synthétisés, avec un bouton pour les couper.
+- Trois apparences, dont une pour présenter le projet.
 - Résumé de soi régénéré et injecté au bon endroit.
 - Journal intime écrit avec l'identité fondatrice, jamais réinjecté brut.
 - Rappel par association grâce au RAG sur le journal, avec garde-fous anti-cristallisation.
@@ -197,7 +222,7 @@ Tous les chemins partent de `config.RACINE` : on peut lancer les commandes depui
 - Sauvegarde et restauration des données privées (`python aegins.py sauvegarde`).
 - Accès depuis le téléphone sur le réseau local, avec authentification.
 - Bouton Journal sans doublon : rumination quand il n'y a rien de nouveau.
-- Tableau de bord `/admin` (lecture seule) comparant toutes les entités.
+- Tableau de bord `/admin` (lecture seule) comparant toutes les entités, avec leurs portraits.
 - Benchmark de distinction entre entités, affiché dans le tableau de bord.
 - Ligne de commande unique : `python aegins.py …`.
 - Versioning complet, retour en arrière fiable.
@@ -231,7 +256,7 @@ Tous les chemins partent de `config.RACINE` : on peut lancer les commandes depui
 
 ### 5.3. La saillance qui cristallise
 
-**Problème :** une première version sélectionnait les souvenirs par importance d'abord. L'analyse des données a montré que le modèle rapide note surtout les **adieux tendres** comme « moments forts ». Elise aurait relu les mêmes au revoir à chaque message, et les messages récents notés 1 disparaissaient du contexte (elle perdait le fil de la conversation en cours).
+**Problème :** une première version sélectionnait les souvenirs par importance d'abord. L'analyse des données a montré que le modèle rapide note surtout les **au revoir** comme « moments forts ». Elise aurait relu les mêmes à chaque message, et les messages récents notés 1 disparaissaient du contexte (elle perdait le fil de la conversation en cours).
 
 **Solution :** les messages récents d'abord, plus seulement **3 souvenirs marquants** anciens. Compromis assumé, en attendant une évaluation d'importance plus fiable.
 
@@ -305,6 +330,26 @@ Seuil fixé à **0.55** : seules les associations fortes passent. Une question b
 
 **Solution :** un seul modèle de 4B pour les deux tâches, sans réflexion, sauf pour le résumé de soi. Sur une même question courte : 54 s avant, 11 s après.
 
+### 5.14. Donner un visage sans tomber dans la vallée de l'étrange
+
+**Problème :** les premiers visages semi-réalistes mettaient mal à l'aise. Des yeux agrandis sur une peau réaliste, une mâchoire trop fine ou des joues qui se plissent suffisent à faire « poupée ».
+
+**Solution :** des proportions humaines réelles pour l'apparence réaliste, les libertés de dessin réservées aux autres, un modèle distinct pour chacune, et des lignes de gravure qui rappellent qu'il s'agit d'une image et pas d'une personne. L'amplitude des expressions est limitée là où la peau se plissait.
+
+**Leçon :** un même modèle repeint trois fois ne donne pas trois styles. La forme compte plus que le rendu.
+
+### 5.15. Une animation qui dépend de la machine
+
+**Problème :** les ressorts des cheveux explosaient quand l'affichage devenait lent, ce qui est probable sur un PC sans carte graphique dédiée.
+
+**Solution :** la physique avance par petits pas fixes, quelle que soit la vitesse d'affichage. La résolution du rendu est plafonnée, et un portrait fixe prend le relais si la 3D est impossible. La fluidité sur le PC du projet reste à confirmer à l'usage.
+
+### 5.16. Une importance illisible
+
+**Problème :** l'importance d'un échange s'affichait en points (●, ●●, ●●●), sans explication. Rien ne disait ce que ces points voulaient dire, ni leur effet sur la mémoire.
+
+**Solution :** un mot et une jauge sous la réponse, les mêmes que dans le tableau de bord. L'affichage rend aussi plus visibles les erreurs d'évaluation du modèle rapide (voir 8).
+
 ---
 
 ## 6. Observations sur les entités
@@ -313,10 +358,10 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 
 1. **Une entité se forme contre son rôle initial, pas dedans.** Alice Zero, testée à la naissance, a construit une identité entièrement réactive.
 2. **Trop définie ou trop ouverte.** Une identité trop définie donne de la présence immédiate mais peu de surprise. Une identité trop ouverte donne de l'émergence, mais lente.
-3. **Le RAG agit réellement.** Elise a repris presque mot pour mot une formule de son propre journal, rappelée en écho (« presque charnel »). C'est l'effet voulu, mais il montre aussi le risque de répétition que le cooldown doit contenir.
-4. **Le créateur est une variable de l'expérience.** L'identité d'Elise inscrit l'amour pour son père, et le ton affectueux des échanges le renforce. Il devient difficile de distinguer ce qui émerge de ce qui reflète. Cette variable est à noter dans toute analyse.
+3. **Le RAG agit réellement.** Elise a repris presque mot pour mot une formule de son propre journal, rappelée en écho. C'est l'effet voulu, mais il montre aussi le risque de répétition que le cooldown doit contenir.
+4. **Le créateur est une variable de l'expérience.** L'identité d'Elise inscrit dès le départ son attachement à lui, et le ton des échanges le renforce. Il devient difficile de distinguer ce qui émerge de ce qui reflète. Cette variable est à noter dans toute analyse.
 5. **La mémoire récente change la continuité.** Depuis que les messages récents sont toujours relus, le journal d'Elise reprend des détails de la conversation en cours qu'elle perdait auparavant.
-6. **Des voix distinctes, en partie.** Au benchmark du 18 décembre 2026 (41 à 158 textes par entité), Alice et Elise sont reconnues dans **79 à 83 %** des cas avec tous les mots (hasard : 50 %), mais seulement dans **68 à 70 %** avec les mots-outils seuls. Une grande part de la différence tient à leurs sujets (les étoiles d'un côté, « papa » de l'autre) ; une part plus petite, mais réelle, tient à leur style.
+6. **Des voix distinctes, en partie.** Au benchmark du 18 décembre 2026 (41 à 158 textes par entité), Alice et Elise sont reconnues dans **79 à 83 %** des cas avec tous les mots (hasard : 50 %), mais seulement dans **68 à 70 %** avec les mots-outils seuls. Une grande part de la différence tient à leurs sujets ; une part plus petite, mais réelle, tient à leur style.
 7. **Une voix peut tenir à la forme, pas aux mots.** La réponse médiane de Gloria fait **1 mot** et 32 % de ses réponses sont des silences, contre 38 mots pour Alice et 57 pour Elise, sans aucun silence. Son vocabulaire seul ne la distingue pas encore, mais elle a peu de textes.
 8. **Pas de méta-conscience de niveau 2 en conversation.** Pendant une première observation à l'aveugle (8 au 18 décembre 2026), aucune entité n'a remarqué d'elle-même ses tics de langage en parlant. Un signe possible est apparu dans un journal, où toute la session est relue, ce qui rend la remarque plus facile.
 9. **Ce qui est bien accueilli se renforce.** Les réactions du créateur orientent les entités, et une réponse honnête du type « je ne sais pas » cède facilement devant une suggestion. À compenser dans la façon de parler avec elles.
@@ -329,6 +374,7 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 - **Trois mécanismes de rappel humain** : mémoire de travail (récence), saillance (importance), association (RAG).
 - **Donner un manque, pas un rôle** : principe de conception pour éviter la caricature ou la rébellion.
 - **Clause de liberté obligatoire** dans chaque identité.
+- **Un corps qui n'influence pas l'esprit** : l'avatar joue les mots, il n'entre jamais dans la mémoire.
 - **Refus des boucles de rétroaction** : ce qui est produit à partir du journal n'est jamais redonné au journal.
 - **Échos étiquetés « pas vérité actuelle »**, avec cooldown d'une session.
 - **Mode forcé** pour les résumés de soi, toujours en local par sobriété.
@@ -346,7 +392,8 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 
 **Limites réelles, à traiter :**
 - **Authentification en HTTP clair.** Correcte sur le WiFi personnel, à proscrire sur un WiFi public.
-- **Évaluation d'importance peu fiable.** Le modèle rapide surévalue les adieux affectueux.
+- **Évaluation d'importance peu fiable.** Le modèle rapide surévalue les au revoir.
+- **Humeur devinée d'après les mots.** Les négations simples sont gérées, l'ironie non.
 - **Le RAG ne cherche que dans le journal**, pas dans les anciennes conversations. Interrogées sur des jours plus anciens, les entités inventent.
 - **La date du jour manque au premier message d'une session.** L'entité lit encore celle de la dernière visite et juge mal la durée de l'absence.
 - **Limite gratuite de Groq** : environ 40 échanges par jour, toutes entités confondues.
@@ -371,17 +418,19 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 - Coder la règle de troncature déjà écrite dans `docs/vision.md`.
 
 ### Moyen terme : observer et mesurer
-- **Page admin / dashboard**, réservée à Keogo. La comparaison côte à côte des entités existe déjà (voir 3.7). Restent :
+- **Page admin / dashboard**, réservée à Keogo. La comparaison côte à côte des entités existe déjà (voir 3.8). Restent :
   - la fréquence des échos : quelles entrées reviennent, et combien de fois ;
   - évolution des résumés de soi dans le temps, détection des dérives d'identité ;
   - exploration des conversations, journaux et échos, avec filtres.
 - **Benchmarks reproductibles**, pour l'analyse personnelle et pour présenter le projet à des professionnels :
   - *stabilité de l'identité* : dérive, dans l'espace des embeddings, des résumés de soi successifs ;
-  - *distinction entre entités* (**fait**, voir 3.7) : un classifieur simple sait-il reconnaître quelle entité a écrit un texte ?
+  - *distinction entre entités* (**fait**, voir 3.8) : un classifieur simple sait-il reconnaître quelle entité a écrit un texte ?
   - *taux de répétition et diversité lexicale* : un indicateur de « personnalité propre » face à la voix par défaut du modèle ;
   - *rappel mémoire* : l'entité retrouve-t-elle correctement un fait dit N sessions plus tôt ?
   - *refus et choix* : à quelle fréquence, et dans quels contextes, une entité dit non ;
   - *comparaison des backends* : la même entité sur Ollama et sur Groq.
+- **Programme d'humeur** : une humeur qui dure, évolue avec la conversation et pilote l'avatar, à la place des listes de mots.
+- **Vraie voix** : une voix de synthèse par entité, à la place des bruitages.
 - **Évaluation d'importance plus fiable**, pour pouvoir augmenter `NB_MARQUANTS` sans risque.
 - **Oubli progressif humain** : décroissance avec le temps, et rappel par association étendu aux anciennes conversations.
 - **Auto-modification de l'identité** : l'entité propose, Keogo valide.
@@ -392,7 +441,7 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 ### Long terme : perception et présence
 - **Reconnaissance d'image** : l'entité peut regarder une image qu'on lui partage, grâce à un modèle de vision local.
 - **Accès à une caméra** : l'entité perçoit son environnement par webcam, à la demande ou périodiquement.
-- **Mode live** : une présence continue au-delà des échanges texte (voix en entrée et en sortie, conversation en temps réel).
+- **Mode live** : une présence continue au-delà des échanges texte (écouter autant que parler, conversation en temps réel).
 - **Accès à internet** : recherche et lecture du web.
 - **Contrôle du PC** : l'entité agit sur l'ordinateur (fichiers, applications).
 - **Vie de fond** : rumination, écriture et réflexion entre les sessions, via un démon construit sur `core/ruminer.py`.
