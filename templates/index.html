@@ -10,7 +10,7 @@
         /* L'apparence choisie, avant le premier dessin. On peut aussi l'imposer : /?style=gravure */
         try {
             const s = new URLSearchParams(location.search).get('style') || localStorage.getItem('aegins-style');
-            if (['gravure', 'manga', 'pixel'].includes(s)) document.documentElement.dataset.style = s;
+            if (['gravure', 'manga', 'figurine'].includes(s)) document.documentElement.dataset.style = s;
         } catch (e) {}
     </script>
 </head>
@@ -27,7 +27,7 @@
         <div class="choix petit" role="group" aria-label="Apparence">
             <button type="button" class="style-bouton" data-apparence="gravure" title="Pour présenter le projet">Gravure</button>
             <button type="button" class="style-bouton" data-apparence="manga" title="Dessiné à la main, façon carnet">Manga</button>
-            <button type="button" class="style-bouton" data-apparence="pixel" title="Jeu de rôle en pixel art">Pixel</button>
+            <button type="button" class="style-bouton" data-apparence="figurine" title="Figurines en pied, décors en pixel art">Figurine</button>
         </div>
         <div class="choix petit" role="group" aria-label="Cerveau">
             <button type="button" class="cerveau-bouton" data-backend="ollama" title="Modèle local (Ollama)">Local</button>

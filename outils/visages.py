@@ -20,47 +20,54 @@ SORTIE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 M = "macrodetails/"
 
 # Les traits de chaque entité : {cible MakeHuman: poids}. « * » = l- et r-.
+# Deux modèles par entité : le portrait réaliste (Gravure), et le modèle de dessin (Manga), plus jeune et plus doux.
+def traits(jeune, enfant, asie=0, minceur=.85, **t):
+    d = {M + "caucasian-female-young": jeune, M + "caucasian-female-child": enfant, M + "asian-female-young": asie,
+         M + "universal-female-young-averagemuscle-minweight": minceur}
+    d.update({k.replace("__", "/").replace("_", "-").replace("X-", "*-"): w for k, w in t.items()})
+    return d
+
+
+LEVRES_FINES = {"mouth/mouth-upperlip-volume-decr": .9, "mouth/mouth-lowerlip-volume-decr": .9,
+                "mouth/mouth-upperlip-height-decr": .9, "mouth/mouth-lowerlip-height-decr": .8}
 VISAGES = {
-    # innocente : visage doux, grands yeux, petit nez
-    "alice": {
-        M + "caucasian-female-young": .42, M + "caucasian-female-child": .58,
-        M + "universal-female-young-averagemuscle-minweight": .75,
-        "head/head-oval": .75, "head/head-fat-decr": .15,
-        "eyes/*-eye-scale-incr": 1.0, "eyes/*-eye-height2-incr": .28, "eyes/*-eye-trans-in": .22,
-        "nose/nose-scale-vert-decr": .30, "nose/nose-point-up": .35, "nose/nose-scale-horiz-decr": .80,
-        "nose/nose-width3-decr": .45, "nose/nose-hump-decr": .30, "nose/nose-volume-decr": .30,
-        "mouth/mouth-scale-horiz-decr": .75, "mouth/mouth-trans-up": .20, "mouth/mouth-cupidsbow-incr": .20,
-        "mouth/mouth-angles-up": .20, "chin/chin-width-decr": .70, "chin/chin-triangle": .20,
-    },
+    # innocente : visage ovale et doux, regard clair, petit nez ; des proportions réelles
+    "alice": traits(.70, .30, head__head_oval=.70, eyes__X_eye_scale_incr=.34, eyes__X_eye_height2_incr=.14,
+                    eyes__X_eye_trans_out=.16, nose__nose_scale_vert_decr=.12, nose__nose_point_up=.25,
+                    nose__nose_scale_horiz_decr=.60, nose__nose_width3_decr=.35, nose__nose_volume_decr=.15,
+                    nose__nose_hump_decr=.20, mouth__mouth_scale_horiz_decr=.35, mouth__mouth_cupidsbow_incr=.20,
+                    mouth__mouth_angles_up=.15, chin__chin_width_decr=.50),
     # joviale : pommettes hautes, coins des lèvres relevés
-    "elise": {
-        M + "caucasian-female-young": .40, M + "asian-female-young": .24, M + "caucasian-female-child": .36,
-        M + "universal-female-young-averagemuscle-minweight": .85,
-        "head/head-oval": .85,
-        "eyes/*-eye-scale-incr": .92, "eyes/*-eye-height2-incr": .14, "eyes/*-eye-corner2-up": .35,
-        "eyes/*-eye-trans-in": .18,
-        "nose/nose-scale-vert-decr": .15, "nose/nose-point-up": .28, "nose/nose-scale-horiz-decr": .80,
-        "nose/nose-width3-decr": .45, "nose/nose-hump-decr": .30, "nose/nose-volume-decr": .25,
-        "mouth/mouth-scale-horiz-decr": .55, "mouth/mouth-lowerlip-volume-incr": .12,
-        "mouth/mouth-angles-up": .55, "mouth/mouth-cupidsbow-incr": .30, "mouth/mouth-trans-up": .12,
-        "chin/chin-width-decr": .80, "chin/chin-triangle": .25, "cheek/*-cheek-bones-incr": .25,
-    },
+    "elise": traits(.50, .08, .42, head__head_oval=.80, eyes__X_eye_scale_incr=.34, eyes__X_eye_corner2_up=.20,
+                    eyes__X_eye_trans_out=.06, nose__nose_point_up=.15, nose__nose_scale_horiz_decr=.62,
+                    nose__nose_width3_decr=.40, nose__nose_volume_decr=.15, mouth__mouth_scale_horiz_decr=.35,
+                    mouth__mouth_angles_up=.45, mouth__mouth_cupidsbow_incr=.25, chin__chin_width_decr=.60,
+                    cheek__X_cheek_bones_incr=.25),
     # autoritaire : menton net, pommettes marquées, regard étiré
-    "gloria": {
-        M + "caucasian-female-young": .82, M + "caucasian-female-child": .18,
-        M + "universal-female-young-averagemuscle-minweight": 1.0,
-        "head/head-invertedtriangular": .25, "head/head-oval": .75,
-        "eyes/*-eye-scale-incr": .82, "eyes/*-eye-corner2-up": .65, "eyes/*-eye-trans-in": .12,
-        "nose/nose-scale-horiz-decr": .75, "nose/nose-width3-decr": .45, "nose/nose-hump-decr": .15,
-        "nose/nose-volume-decr": .20,
-        "cheek/*-cheek-bones-incr": .55, "cheek/*-cheek-volume-decr": .25,
-        "mouth/mouth-scale-horiz-decr": .50, "mouth/mouth-lowerlip-volume-incr": .12,
-        "mouth/mouth-cupidsbow-incr": .30, "chin/chin-width-decr": .75, "chin/chin-triangle": .25,
-    },
+    "gloria": traits(.82, .18, minceur=1, head__head_invertedtriangular=.25, head__head_oval=.75,
+                     eyes__X_eye_scale_incr=.70, eyes__X_eye_corner2_up=.65, nose__nose_scale_horiz_decr=.75,
+                     nose__nose_width3_decr=.45, nose__nose_hump_decr=.15, nose__nose_volume_decr=.20,
+                     cheek__X_cheek_bones_incr=.55, cheek__X_cheek_volume_decr=.25, mouth__mouth_scale_horiz_decr=.50,
+                     mouth__mouth_cupidsbow_incr=.30, chin__chin_width_decr=.75, chin__chin_triangle=.25),
+    # le modèle de dessin : très jeune, joues pleines, lèvres à peine marquées
+    "alice_dessin": traits(.25, .85, head__head_round=.30, eyes__X_eye_scale_incr=.8, nose__nose_scale_vert_decr=.6,
+                           nose__nose_point_up=.6, nose__nose_scale_horiz_decr=.8, nose__nose_volume_decr=.6,
+                           mouth__mouth_scale_horiz_decr=.55, chin__chin_width_decr=.60, chin__chin_triangle=.35,
+                           cheek__X_cheek_volume_incr=.35, **LEVRES_FINES),
+    "elise_dessin": traits(.20, .60, .30, head__head_oval=.55, eyes__X_eye_scale_incr=.75, eyes__X_eye_corner2_up=.25,
+                           nose__nose_scale_vert_decr=.5, nose__nose_point_up=.5, nose__nose_scale_horiz_decr=.8,
+                           nose__nose_volume_decr=.6, mouth__mouth_scale_horiz_decr=.40, mouth__mouth_angles_up=.5,
+                           chin__chin_width_decr=.75, chin__chin_triangle=.35, **LEVRES_FINES),
+    "gloria_dessin": traits(.35, .72, head__head_invertedtriangular=.25, head__head_oval=.40,
+                            eyes__X_eye_scale_incr=.7, eyes__X_eye_corner2_up=.75, nose__nose_scale_vert_decr=.4,
+                            nose__nose_point_up=.4, nose__nose_scale_horiz_decr=.8, nose__nose_volume_decr=.5,
+                            mouth__mouth_scale_horiz_decr=.45, chin__chin_width_decr=.80, chin__chin_triangle=.40,
+                            **LEVRES_FINES),
 }
+
 # bas du visage raccourci, mâchoire affinée, yeux agrandis
-TRAITS = {"alice": (.19, .13, .09), "elise": (.15, .12, .07), "gloria": (.10, .10, .04)}
-CARRURE = {"alice": .19, "elise": .17, "gloria": .11}   # épaules resserrées
+RETOUCHES = {"alice": (.06, .06, 0), "elise": (.03, .07, 0), "gloria": (.10, .10, .04)}
+CARRURE = {"alice": .19, "elise": .17, "gloria": .13}   # épaules resserrées
 
 U = "expression/units/caucasian/"
 EXPRESSIONS = {
@@ -299,9 +306,9 @@ tete["cils"] = octet(fin_cil)
 
 oeil = {k: sommets("helper-%s-eye" % c) for k, c in (("G", "l"), ("D", "r"))}
 oeil = {k: [i for i in v if not any(i in f for f, q in zip(F, G) if "eyelashes" in q)] for k, v in oeil.items()}
-for nom, traits in VISAGES.items():
+for nom, poids in VISAGES.items():
     P = V.copy()
-    for t, w in traits.items():
+    for t, w in poids.items():
         for c in ([t.replace("*", "l"), t.replace("*", "r")] if "*" in t else [t]):
             P += w * delta([c], n)
     # les bras retombent le long du corps
@@ -330,7 +337,7 @@ for nom, traits in VISAGES.items():
     W[:, 2] = axe_z + (W[:, 2] - axe_z) * f
     W[:, 1] = y - .03 * k
     # des traits plus doux : bas du visage plus court et plus fin, yeux un peu plus grands
-    court, fin_m, grand = TRAITS[nom]
+    court, fin_m, grand = RETOUCHES.get(nom, (.27, .13, 0))
     bas_v = lisse(-.20, -.45, y) * lisse(-.35, .10, W[:, 2])
     W[:, 1] += bas_v * court * np.clip(-.30 - y, 0, .85)
     W[:, 0] *= 1 - fin_m * lisse(-.25, -.95, y) * lisse(-.20, .35, W[:, 2]) * lisse(-1.45, -1.05, y)
@@ -339,15 +346,15 @@ for nom, traits in VISAGES.items():
         d = np.hypot((W[:, 0] - c[0]) * .85, W[:, 1] - c[1])
         W += (W - c) * (grand * lisse(.36, .12, d) * lisse(.30, .60, W[:, 2]))[:, None]
     # une carrure de jeune fille
-    W[:, 0] *= 1 - CARRURE[nom] * lisse(-1.35, -1.75, y) * lisse(.35, 1.0, np.abs(W[:, 0]))
+    W[:, 0] *= 1 - CARRURE.get(nom, .24) * lisse(-1.35, -1.75, y) * lisse(.35, 1.0, np.abs(W[:, 0]))
     ent = lambda a: ajoute(np.round(a * ECH).astype(np.int16))
     Pp, Tt = pS @ W[pi], tS @ W[ti]
     v = {"s": s, "peau": ent(Pp), "torse": ent(Tt), "dents": ent(W[di]), "bord": ent(W[bi])}
     T3 = triangles(pQ).astype(int)
     g0 = np.concatenate([W[pi]]); ids = np.full(n, -1); ids[pi] = np.arange(len(pi))
     Tg = np.concatenate([ids[PEAU][:, [0, 1, 2]], ids[PEAU][:, [0, 2, 3]]])
-    ao = occlusion(g0, normales(g0, ids[PEAU]), Tg)
-    v["ombre"] = octet(np.clip(pS @ ao, 0, 1))
+    if "ombre" not in tete:      # les creux du visage sont au même endroit pour toutes : un seul calcul
+        tete["ombre"] = octet(np.clip(pS @ occlusion(g0, normales(g0, ids[PEAU]), Tg), 0, 1))
     for k, y in yeux.items():
         y = W[oeil[k]]
         c = (y.max(0) + y.min(0)) / 2
