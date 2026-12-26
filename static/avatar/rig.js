@@ -27,9 +27,9 @@ export const MOTS = {
 
 /* Le visage au repos : chacune a son tempérament. */
 const REPOS = {
-  alice:  { ecarquille: .22, sourcilG: .20, sourcilD: .08, penche: .05, vif: 1.15 },
-  elise:  { sourire: .30, plisse: .06, joue: .30, sourcilInt: .10, penche: .06, vif: 1.05 },
-  gloria: { sourcilBas: .22, plisse: .14, pince: .10, hoche: -.06, penche: -.02, vif: .80 },
+  alice:  { ecarquille: .15, sourcilG: .14, sourcilD: .06, sourire: .16, joue: .22, penche: .05, vif: 1.15 },
+  elise:  { sourire: .42, plisse: .08, joue: .34, sourcilInt: .10, penche: .06, vif: 1.05 },
+  gloria: { sourcilBas: .22, plisse: .12, pince: .06, sourire: .05, hoche: -.06, penche: -.02, vif: .80 },
 };
 
 const MUSCLES = ['clin', 'ecarquille', 'plisse', 'sourcilG', 'sourcilD', 'sourcilInt', 'sourcilBas', 'sourire', 'triste', 'ouvre', 'pince', 'rond',
