@@ -30,7 +30,8 @@ void main(){
   float h1 = hach(m, -.80, 6.2, (.78 - v) * 1.7, uG), h2 = hach(m, -1.55, 6.6, (.56 - v) * 2.0, uG + .3), h3 = hach(m, .55, 6.0, (.36 - v) * 2.4, uG + .6);
   c = mix(c, papier * fonce, corps * clamp(h1 * .46 + h2 * .46 + h3 * .5, 0., .92) * mix(.75, 1., grain)); c = mix(c, papier * fonce * 1.15, corps * smoothstep(.55, .10, v) * .42);
   if (corps < .5) { c = papier; c = mix(c, papier * fd.rgb / max(fd.a, .001), fd.a * mix(.55, 1.05, smoothstep(.25, .60, grain))); }
-  c = mix(c, vec3(.115, .080, .110), clamp(encre, 0., 1.) * mix(.80, 1., grain) * .94);
+  /* l'encre prend un peu la couleur de ce qu'elle cerne */ vec3 ec = mix(vec3(.115, .080, .110), corps > .5 ? pig * pig * .42 : vec3(.115, .080, .110), .55);
+  c = mix(c, ec, clamp(encre, 0., 1.) * mix(.80, 1., grain) * .94);
   c = mix(c, dv.rgb / max(dv.a, .001), dv.a * mix(.86, 1., grain));
   o = vec4(c, 1.); }`;
 
@@ -64,11 +65,15 @@ function decor(g, W, H, humeur, force, C, graine, t) {
   g.restore();
 }
 
+/* chacune pose de trois quarts, comme un portrait au crayon : buste, tête, inclinaison, regard ramené vers nous */
+const POSE = { alice: { buste: -.46, tete: .10, penche: .10, hoche: -.02, oeil: .62 }, elise: { buste: .40, tete: -.08, penche: -.12, hoche: .02, oeil: -.58 }, gloria: { buste: -.34, tete: .06, penche: -.03, hoche: -.02, oeil: .50 } };
+const tourner = (M, a) => { const c = Math.cos(a), s = Math.sin(a), o = new Float32Array(M); for (let i = 0; i < 4; i++) { o[i] = c * M[i] - s * M[8 + i]; o[8 + i] = s * M[i] + c * M[8 + i]; } return o; };
+
 export async function creerManga(toile, entite, { base = '/static/avatar/', dprMax = () => 1.75 } = {}) {
-  const D0 = await charger(base + 'modeles.bin'), nom = D0.visages[entite] ? entite : 'alice', S = STYLE[nom], gris = !D0.visages[entite], [D, V] = redessiner(D0, D0.visages[nom], DESSIN[nom]);
+  const D0 = await charger(base + 'modeles.bin'), nom = STYLE[entite] ? entite : 'alice', S = STYLE[nom], gris = !STYLE[entite], [D, V] = redessiner(D0, D0.visages[nom + '_dessin'], DESSIN[nom]), O = POSE[nom];
   const gl = toile.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' }); if (!gl) throw Error('WebGL2 absent');
   const te = TENUES[nom], M = creerMoteur(gl, D, V, { ...te, sourcils: { ...te.sourcils, n: 60, y: te.sourcils.y + .075, epais: .026, long: .095, w: .0040 }, cils: { haut: 12, bas: 5, L: .092, w: .0070 } }), { prog } = M;
-  const pPeau = prog(VS_PEAU, FS_PEAU(0)), pPoil = prog(VS_PEAU, FS_POIL(0)), pDent = prog(VS_PEAU, FS_DENT(0)), pRuban = prog(VS_RUBAN, FS_RUBAN(0)), pOeil = prog(VS_OEIL, FS_OEIL(0)), pDessin = prog(VS_PLEIN, FS_DESSIN), tB = M.bruit(), SO = soleil(L, [0, -.7, .2], 2.3), om = M.ombres(tB, SO);
+  const pPeau = prog(VS_PEAU, FS_PEAU), pPoil = prog(VS_PEAU, FS_POIL), pDent = prog(VS_PEAU, FS_DENT), pRuban = prog(VS_RUBAN, FS_RUBAN), pOeil = prog(VS_OEIL, FS_OEIL), pDessin = prog(VS_PLEIN, FS_DESSIN), tB = M.bruit(), SO = soleil(L, [0, -.7, .2], 2.3), om = M.ombres(tB, SO);
   const pr = (t, a, b) => gl.texParameteri(t, a, b), tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const a of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) pr(gl.TEXTURE_2D, a, gl.CLAMP_TO_EDGE); for (const a of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) pr(gl.TEXTURE_2D, a, gl.LINEAR); return t; };
   const t0 = tex(), t1 = tex(), tF = tex(), fb = gl.createFramebuffer(), rd = gl.createRenderbuffer(), papier = document.createElement('canvas'), g2 = papier.getContext('2d'); let W = 0, H = 0, px = 1, tempo = 0, image = 0, grav = 1;
   const cadre = () => { const d = Math.min(devicePixelRatio || 1, dprMax()), w = Math.round(toile.clientWidth * d), h = Math.round(toile.clientHeight * d); if (!w || !h || (w === W && h === H)) return; W = toile.width = w; H = toile.height = h; px = Math.max(.72, d * Math.min(w, h) / d / 620); for (const t of [t0, t1]) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
@@ -78,7 +83,7 @@ export async function creerManga(toile, entite, { base = '/static/avatar/', dprM
   return {
     dessiner(m, dt, humeur = 'neutre', force = 0) {
       cadre(); if (!W) return; tempo += dt; if (tempo < 1 / 12) return; const pas = tempo; tempo = 0;                        /* douze dessins par seconde */
-      const as = W / H, demi = Math.max(1.86, 1.52 / as), VP = camera(as, demi, 1.58 - demi);
+      const as = W / H, demi = Math.max(1.78, 1.50 / as), VP = tourner(camera(as, demi, 1.56 - demi, 9, .06 * Math.sign(O.buste)), O.buste); m = { ...m, tourne: m.tourne * .8 + O.tete, penche: m.penche * .8 + O.penche, hoche: m.hoche * .6 + O.hoche, regardX: Math.max(-1, Math.min(1, m.regardX * .55 + O.oeil)) };
       M.preparer({ ...m, sourire: m.sourire * .85, ouvre: m.ouvre * .62, rond: m.rond * .7, clin: Math.max(m.clin, .06 - m.ecarquille * .2) }, Math.min(.2, pas), 2 * demi / H);
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); om.tracer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
