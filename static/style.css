@@ -1,5 +1,6 @@
 /* AEGINS. Trois apparences, choisies par <html data-style> :
-   « gravure » (nuit et or, pour présenter), « manga » et « pixel » (papier, encre et rouge). */
+   « gravure » (nuit et or, pour présenter), « manga » (carnet : papier, encre et rouge),
+   « pixel » (jeu de rôle 32 bits). */
 @font-face { font-family: Fell; src: url(polices/fell.woff) format("woff"); font-display: swap; }
 @font-face { font-family: Fell; font-style: italic; src: url(polices/fell-italique.woff) format("woff"); font-display: swap; }
 @font-face { font-family: Gelasio; src: url(polices/gelasio.woff) format("woff"); font-weight: 400 700; font-display: swap; }
@@ -27,10 +28,10 @@
     --alice-bleu: #7cc7ea;
     color-scheme: dark;
 }
-:root[data-entite="elise"] { --teinte: #f3b06c; --teinte-fond: 243, 150, 92; }
-:root[data-entite="gloria"] { --teinte: #ee5a68; --teinte-fond: 214, 34, 56; }
+:root[data-entite="elise"] { --teinte: #ee5a68; --teinte-fond: 214, 34, 56; }
+:root[data-entite="gloria"] { --teinte: #f0b84a; --teinte-fond: 226, 160, 60; }
 
-:root[data-style="manga"], :root[data-style="pixel"] {
+:root[data-style="manga"] {
     --fond: #f3ead8;
     --fond-haut: #fbf6ea;
     --carte: #fffdf6;
@@ -43,8 +44,12 @@
     --teinte: #1f6fb8;
     color-scheme: light;
 }
-:root[data-style="manga"][data-entite="elise"], :root[data-style="pixel"][data-entite="elise"] { --teinte: #b3551a; }
-:root[data-style="manga"][data-entite="gloria"], :root[data-style="pixel"][data-entite="gloria"] { --teinte: #b10f2a; }
+:root[data-style="manga"][data-entite="elise"] { --teinte: #b10f2a; }
+:root[data-style="manga"][data-entite="gloria"] { --teinte: #94600a; }
+/* pixel : fenêtres de dialogue d'un jeu de rôle ; f0, f1, f2 = la couleur des fenêtres de chaque entité */
+:root[data-style="pixel"] { --f0: #10163c; --f1: #1c2a68; --f2: #7fb4ea; --fond: #0b0d24; --carte: var(--f0); --texte: #f6f2e6; --texte-doux: #b3b0cc; --or: var(--f2); --or-clair: #ffe08a; --bordure: var(--f2); --teinte: var(--f2); }
+:root[data-style="pixel"][data-entite="elise"] { --teinte: #ff9a86; --f0: #35091f; --f1: #6a1230; --f2: #ff9a86; --fond: #1a0614; }
+:root[data-style="pixel"][data-entite="gloria"] { --teinte: #f0c04c; --f0: #231634; --f1: #46305a; --f2: #f0c04c; --fond: #130c1f; }
 
 body {
     background: var(--fond);
@@ -95,7 +100,9 @@ button:disabled { cursor: wait; opacity: .5; }
 /* ---------- la scène ---------- */
 .scene { position: relative; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
 .avatar { position: absolute; inset: 0; }
-.avatar-toile { position: absolute; inset: 0; width: 100%; height: 100%; }
+.avatar-toile, .avatar-secours { position: absolute; inset: 0; width: 100%; height: 100%; animation: parait .7s; }
+.avatar-secours { object-fit: contain; object-position: 50% 0; }
+@keyframes parait { from { opacity: 0; } }
 .halo { position: absolute; left: 50%; top: 44%; width: min(118%, 118vh); aspect-ratio: 1; transform: translate(-50%, -50%); color: var(--or); opacity: .55; }
 .halo g { transform-origin: 0 0; }
 /* la gravure déborde un peu de sa colonne : ni les cheveux ni l'ornement ne sont coupés */
@@ -149,31 +156,45 @@ button:disabled { cursor: wait; opacity: .5; }
 @keyframes apparition { from { opacity: 0; transform: translateY(8px); } }
 @keyframes pulse { 50% { opacity: .55; } }
 
-/* ---------- manga et pixel : une page de papier ---------- */
-:is([data-style="manga"], [data-style="pixel"]) .bandeau { border-bottom: 3px solid var(--texte); background: var(--carte); }
-:is([data-style="manga"], [data-style="pixel"]) .bandeau h1 { color: #c8102e; }
-:is([data-style="manga"], [data-style="pixel"]) .choix button[aria-pressed="true"] { border-color: #c8102e; border-bottom-width: 3px; }
-:is([data-style="manga"], [data-style="pixel"]) .scene { margin: 1.3rem 0 1.4rem 1.5rem; border: 3px solid var(--texte); background: var(--fond-haut); }
-:is([data-style="manga"], [data-style="pixel"]) .cartouche { background: var(--texte); padding: .8rem 1.2rem .75rem; align-items: center; }
-:is([data-style="manga"], [data-style="pixel"]) .avatar { bottom: 6.2rem; }
-:is([data-style="manga"], [data-style="pixel"]) .cartouche h2 { color: #fbf6ea; font-size: 2.5rem; }
-:is([data-style="manga"], [data-style="pixel"]) .cartouche p { color: #cfc5cf; }
-:is([data-style="manga"], [data-style="pixel"]) #humeur { color: #ff9a92; }
-:is([data-style="manga"], [data-style="pixel"]) .gestes button { background: #fbf6ea; color: #1a1220; border-color: #fbf6ea; }
-:is([data-style="manga"], [data-style="pixel"]) .gestes button:hover:not(:disabled) { background: #ffd9d2; }
+/* ---------- manga : une page de carnet ---------- */
+[data-style="manga"] .bandeau { border-bottom: 3px solid var(--texte); background: var(--carte); }
+[data-style="manga"] .bandeau h1 { color: #c8102e; }
+[data-style="manga"] .choix button[aria-pressed="true"] { border-color: #c8102e; border-bottom-width: 3px; }
+[data-style="manga"] .scene { margin: 1.3rem 0 1.4rem 1.5rem; border: 3px solid var(--texte); background: var(--fond-haut); }
+[data-style="manga"] .cartouche { background: var(--texte); padding: .8rem 1.2rem .75rem; align-items: center; }
+[data-style="manga"] .avatar { bottom: 6.2rem; }
+[data-style="manga"] .cartouche h2 { color: #fbf6ea; font-size: 2.5rem; }
+[data-style="manga"] .cartouche p { color: #cfc5cf; }
+[data-style="manga"] #humeur { color: #ff9a92; }
+[data-style="manga"] .gestes button { background: #fbf6ea; color: #1a1220; border-color: #fbf6ea; }
+[data-style="manga"] .gestes button:hover:not(:disabled) { background: #ffd9d2; }
 /* elle parle dans une bulle, Keogo dans un encadré de narrateur */
-:is([data-style="manga"], [data-style="pixel"]) .message.alice { position: relative; margin-left: 1.6rem; background: #fffdf6; border: 3px solid #1a1220; border-radius: 1.7rem; padding: 1rem 1.4rem 1.1rem; }
-:is([data-style="manga"], [data-style="pixel"]) .message.alice::before { content: ""; position: absolute; left: -31px; bottom: 22px; width: 32px; height: 32px; background: #1a1220; clip-path: polygon(0 100%, 100% 0, 100% 76%); }
-:is([data-style="manga"], [data-style="pixel"]) .message.alice::after { content: ""; position: absolute; left: -21px; bottom: 26px; width: 26px; height: 23px; background: #fffdf6; clip-path: polygon(0 100%, 100% 0, 100% 74%); }
-:is([data-style="manga"], [data-style="pixel"]) .message.toi { text-align: left; background: #1a1220; color: #fbf6ea; padding: .7rem 1.1rem .8rem; }
-:is([data-style="manga"], [data-style="pixel"]) .message.toi .nom { color: #ff9a92; }
-:is([data-style="manga"], [data-style="pixel"]) .message.toi .importance { color: #ff9a92; }
-:is([data-style="manga"], [data-style="pixel"]) .message .importance { color: #c8102e; }
-:is([data-style="manga"], [data-style="pixel"]) #saisie { border: 3px solid #1a1220; }
-:is([data-style="manga"], [data-style="pixel"]) #formulaire button { background: #c8102e; color: #fff; }
-:is([data-style="manga"], [data-style="pixel"]) #formulaire button:hover { background: #1a1220; }
-:is([data-style="manga"], [data-style="pixel"]) .annonce, :is([data-style="manga"], [data-style="pixel"]) #remonter { background: #fffdf6; border: 3px solid #1a1220; }
-[data-style="pixel"] .message.alice { border-radius: 0; }
+[data-style="manga"] .message.alice { position: relative; margin-left: 1.6rem; background: #fffdf6; border: 3px solid #1a1220; border-radius: 1.7rem; padding: 1rem 1.4rem 1.1rem; }
+[data-style="manga"] .message.alice::before { content: ""; position: absolute; left: -31px; bottom: 22px; width: 32px; height: 32px; background: #1a1220; clip-path: polygon(0 100%, 100% 0, 100% 76%); }
+[data-style="manga"] .message.alice::after { content: ""; position: absolute; left: -21px; bottom: 26px; width: 26px; height: 23px; background: #fffdf6; clip-path: polygon(0 100%, 100% 0, 100% 74%); }
+[data-style="manga"] .message.toi { text-align: left; background: #1a1220; color: #fbf6ea; padding: .7rem 1.1rem .8rem; }
+[data-style="manga"] .message.toi .nom { color: #ff9a92; }
+[data-style="manga"] .message.toi .importance { color: #ff9a92; }
+[data-style="manga"] .message .importance { color: #c8102e; }
+[data-style="manga"] #saisie { border: 3px solid #1a1220; }
+[data-style="manga"] #formulaire button { background: #c8102e; color: #fff; }
+[data-style="manga"] #formulaire button:hover { background: #1a1220; }
+[data-style="manga"] .annonce, [data-style="manga"] #remonter { background: #fffdf6; border: 3px solid #1a1220; }
+
+/* ---------- pixel : l'écran d'un jeu ---------- */
+[data-style="pixel"] .bandeau { background: var(--fond); border-bottom: 4px solid var(--f1); }
+[data-style="pixel"] .scene { margin: 1.3rem 0 1.4rem 1.5rem; }
+[data-style="pixel"] .avatar { bottom: 6.4rem; }
+/* une fenêtre : cadre clair aux coins coupés, dégradé par paliers */
+[data-style="pixel"] :is(.cartouche, .message.alice, .message.toi, #saisie, .annonce, #remonter) { background: linear-gradient(var(--f1) 0 34%, color-mix(in srgb, var(--f1), var(--f0)) 34% 68%, var(--f0) 68%); border: 4px solid var(--f2); border-radius: 0; box-shadow: inset 0 0 0 4px var(--fond); clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); }
+[data-style="pixel"] .cartouche { padding: .75rem 1.3rem; align-items: center; min-height: 6rem; }
+[data-style="pixel"] .cartouche h2 { font-size: 2.4rem; }
+[data-style="pixel"] .message.alice { padding: 1rem 1.4rem 1.1rem; }
+[data-style="pixel"] .message.toi { text-align: left; padding: .7rem 1.2rem .8rem; border-color: var(--texte-doux); }
+[data-style="pixel"] .gestes button { background: var(--f0); border: 3px solid var(--f2); border-radius: 0; }
+[data-style="pixel"] .gestes button:hover:not(:disabled) { background: var(--f2); color: var(--f0); }
+[data-style="pixel"] #formulaire button { background: var(--f2); color: var(--f0); border-radius: 0; clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)); }
+[data-style="pixel"] #formulaire button:hover { background: var(--or-clair); }
 
 /* ---------- téléphone ---------- */
 @media (max-width: 860px) {
@@ -198,5 +219,6 @@ button:disabled { cursor: wait; opacity: .5; }
     :is([data-style="manga"], [data-style="pixel"]) .cartouche { padding: .4rem .8rem; }
     :is([data-style="manga"], [data-style="pixel"]) .cartouche h2 { font-size: 1.7rem; }
     :is([data-style="manga"], [data-style="pixel"]) .avatar { bottom: 4.1rem; }
+    [data-style="pixel"] .cartouche { min-height: 4rem; padding: .35rem .8rem; } [data-style="pixel"] .cartouche p { white-space: nowrap; font-size: .85rem; } [data-style="pixel"] .gestes button { padding: .4rem .5rem; font-size: .82rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

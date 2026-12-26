@@ -5,11 +5,14 @@
 import { creerRig, MOTS } from './rig.js';
 import { creerGravure } from './gravure.js';
 import { creerManga } from './manga.js';
+import { creerPixel } from './pixel.js';
 import { halo } from './halo.js';
 
 export { MOTS };
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
-const peintre = (toile, entite, style, options) => style === 'gravure' ? creerGravure(toile, entite, options) : creerManga(toile, entite, { pixel: style === 'pixel' });
+const PEINTRES = { gravure: creerGravure, manga: creerManga, pixel: creerPixel }, peintre = (toile, entite, style, options) => (PEINTRES[style] || creerGravure)(toile, entite, options);
+/* sans WebGL2 (très vieux navigateur), une image fixe remplace l'avatar */
+function secours(toile, entite) { const i = new Image(); i.src = `/static/avatar/secours-${['elise', 'gloria'].includes(entite) ? entite : 'alice'}.webp`; i.className = 'avatar-secours'; i.alt = ''; toile.replaceWith(i); return { dessiner() {}, detruire() { i.remove(); } }; }
 
 export async function monter(boite, entite, style = 'gravure') {
   const rig = creerRig(entite); let dessin = null, toile = null, avant = 0, ralenti = 0, dpr = 1.75, reveil = 1.2, change = 0;
@@ -17,7 +20,7 @@ export async function monter(boite, entite, style = 'gravure') {
     const tour = ++change; let t = document.createElement('canvas'), d; t.className = 'avatar-toile';
     boite.append(t);
     try { d = await peintre(t, entite, s, { dprMax: () => dpr }); }
-    catch (e) { console.warn('Style « ' + s + ' » impossible ici, on passe au manga :', e); t.remove(); t = document.createElement('canvas'); t.className = 'avatar-toile'; boite.append(t); s = 'manga'; d = await peintre(t, entite, s); }
+    catch (e) { console.warn('Avatar 3D impossible ici, image fixe à la place :', e); d = secours(t, entite); }
     if (tour !== change) { d.detruire(); t.remove(); return s; }
     dessin?.detruire(); toile?.remove(); boite.querySelector('.halo')?.remove(); if (s === 'gravure') boite.prepend(halo(entite));
     dessin = d; toile = t; reveil = 1.2; return s;
@@ -37,7 +40,7 @@ export async function monter(boite, entite, style = 'gravure') {
 
 /* Une image fixe, pour le tableau de bord. */
 export async function portrait(boite, entite, style = 'gravure') {
-  const t = document.createElement('canvas'); t.className = 'avatar-toile'; boite.append(t); let d; try { d = await peintre(t, entite, style, { dprMax: () => 1.75 }); } catch { d = await peintre(t, entite, 'manga'); }
-  const r = creerRig(entite); let m; for (let i = 0; i < 40; i++) m = r.avancer(.04); m.clin = 0; for (let i = 0; i < 25; i++) d.dessiner(m, .05, 'neutre', 0);
+  const t = document.createElement('canvas'); t.className = 'avatar-toile'; boite.append(t); let d; try { d = await peintre(t, entite, style, { dprMax: () => 1.75 }); } catch { secours(t, entite); return; }
+  const r = creerRig(entite); let m; for (let i = 0; i < 40; i++) m = r.avancer(.04); m.clin = 0; for (let i = 0; i < 6; i++) d.dessiner(m, .2, 'neutre', 0);
   const i = new Image(); i.alt = ''; i.className = 'avatar-toile'; i.src = t.toDataURL(); i.style.filter = t.style.filter; await i.decode(); t.replaceWith(i); d.detruire();
 }
