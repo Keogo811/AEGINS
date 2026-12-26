@@ -1,7 +1,7 @@
 /* Chevelures et tenues des trois entités. Partagé par les styles « Gravure » et « Manga ».
    Alice : carré court bleu ciel, robe et tablier du pays des merveilles, en plus habillé.
-   Elise : cheveux longs, lisses et lâchés ; robe de velours rouge, souple, à col de dentelle.
-   Gloria : tresse en couronne, mèches échappées ; uniforme d'officier de hussards (XIXe siècle). */
+   Elise : carré noir un peu long, dégagé du front, pointes libres ; robe de velours rouge à col de dentelle.
+   Gloria : tresse épi en couronne, longues mèches échappées ; uniforme d'officier sombre (XIXe siècle). */
 import { T, mix, borne, lisse, add, dot, cross, nz, hasard } from './moteur.js';
 
 /* ---------- les cheveux : des mèches qui suivent le crâne, puis tombent ---------- */
@@ -25,7 +25,9 @@ function coiffeur(F, V, graine) {
   const nappe = (n, th0, th1, ph0, ph1, f) => { for (let i = 0; i < n; i++) { const u = (i + .5 + (r() - .5) * .7) / n, q = f(mix(ph0, ph1, u), mix(th0, th1, r()), u); if (q) meche(q.p || point(mix(th0, th1, r()), mix(ph0, ph1, u)), q.dir, q.L, q); } };
   /* quelques cheveux fous : sans eux, une coiffure a l'air d'un casque */
   const fous = (n, h, L, champ) => { for (let i = 0; i < n; i++) { const ph = r() * T, p = point(.25 + r() * 1.15, ph, h); if (Math.cos(ph) > .72 && p[1] < .75) continue; meche(p, [Math.sin(ph) + (r() - .5) * .8, (r() - .3) * .8, Math.cos(ph) + (r() - .5) * .6], L * (.5 + r()), { h, larg: k => .016 * (1 - k * .6), souple: 1.3, mat: .3, champ: champ || ((p, k) => [Math.sin(ph) * .4, -.6 + (r() - .5) * .8, Math.cos(ph) * .3]) }); } };
-  return { r, C, E, surf, norm, point, poser, meche, nappe, fous, corps };
+  /* une mèche naturelle : un paquet de brins qui partent ensemble et se séparent vers la pointe */
+  const touffe = (p, dir, L, nb, champ, o = {}) => { const g = r() * 50, e = o.e2 ?? .06; for (let j = 0; j < nb; j++) { const v = r() - .5, d = [(r() - .5) * e, (r() - .5) * e, (r() - .5) * e]; meche(add(p, d), dir, L * (.80 + r() * .32), { h: (o.h ?? .05) + r() * .03, larg: eff((o.w ?? .05) * (.6 + r() * .8)), souple: o.souple ?? .7, n: o.n || 24, g: g + j * 2.7, ombre: o.ombre, champ: (q, k, N0) => { const c = champ(q, k, N0); return [c[0] + v * .55 * k, c[1], c[2] + v * .30 * k]; } }); } };
+  return { r, C, E, surf, norm, point, poser, meche, nappe, fous, corps, touffe };
 }
 const eff = w => k => w * (k < .1 ? mix(.6, 1, k / .1) : 1) * Math.pow(Math.max(0, 1 - Math.pow(k, 3.2)), .55) + .003;
 
@@ -70,6 +72,8 @@ const alice = {
     for (const [h, o, n] of [[.10, .66, 34], [.145, 1, 38]]) for (let i = 0; i < n; i++) { const u = (i + r() * .6) / n, ph = mix(-.98, .98, u), v = r(), cote = lisse(.45, .95, Math.abs(ph)); meche(point(.12 + r() * .20, ph * .75), [Math.sin(ph) * .9 + .10, 0, 1], 1.36 + cote * .40 + v * .16, { h: h + r() * .025, larg: eff(.080 + v * .05), souple: .22, champ: p => [Math.sin(ph) * (.16 + cote * .55) + .11, -1, p[1] > .55 ? .5 : .03], ombre: () => o }); }
     /* deux mèches qui encadrent le visage */
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) meche(point(.42 + i * .03, s * (.86 + i * .05)), [s * .8, -.2, .8], 1.72 + r() * .22, { h: .12 + r() * .03, larg: eff(.12), souple: .5, champ: (p, k) => [s * (p[1] > .2 ? .45 : -.10 - .55 * lisse(.7, 1, k)), -1, .10], ombre: () => 1 });
+    /* quelques mèches plus longues que les autres */
+    for (const [ph, L] of [[-1.02, 2.35], [1.12, 2.20], [-1.75, 2.45], [1.95, 2.50], [2.7, 2.4]]) H.touffe(point(.40, ph), [Math.sin(ph), -.1, Math.cos(ph)], L, 5, (p, k) => [Math.sin(ph) * (p[1] > .2 ? .35 : -.10) + Math.sin(k * 6 + ph) * .10, -1, .02], { h: .125, w: .055 });
     H.fous(46, .15, .42);
     /* le ruban et son nœud */
     const bande = (u, v) => { const a = mix(-1.72, 1.72, u), th = Math.abs(a), s = Math.sign(a) || 1, q = point(th, s * Math.PI / 2 * .97, .172 + .015 * lisse(1.2, .4, th)); return [q[0], q[1] - .02, q[2] + .13 + (v - .5) * .17]; };
@@ -98,15 +102,16 @@ const elise = {
   cils: { haut: 78, bas: 34, L: .072, w: .0020 },
   habit(p, n) { const x = Math.abs(p[0]), b = lisse(1.10, 1.55, x) * lisse(-1.85, -2.25, p[1]), g = Math.atan2(p[2], x - 1.5); return add(p, n, .06 + b * (.10 + .02 * Math.sin(g * 7 + p[1] * 3)) + .03 * lisse(-2.9, -3.8, p[1])); },
   construire(F, V, S) {
-    const H = coiffeur(F, V, 23), { r, point, meche, nappe } = H;
-    /* longs, lisses, lâchés : une raie presque au milieu, du poids, un seul grand reflet */
-    const raie = -.10, droit = v => (p, k, N0) => { const l = lisse(.1, -.8, p[1]); return [-p[0] * .10 * l + Math.sin(k * 3 + v) * .05 * l, -1, Math.cos(k * 2.5 + v) * .03 * l]; };
-    for (const [h, o, n] of [[.02, .32, 50], [.06, .60, 60], [.10, 1, 70]]) nappe(n, .10, .80, .60, T - .60, ph => { ph = Math.atan2(Math.sin(ph), Math.cos(ph)); const v = r() * T; return { dir: [Math.sin(ph) * .8, -.6, Math.cos(ph) * .8], L: 4.1 + r() * .7, h: h + r() * .02, larg: eff(.17 + r() * .06), n: 26, souple: .50, e: .03 + h * .8, champ: droit(v), ombre: k => o * mix(1, .8, k) }; });
-    /* devant : les longues mèches passent sur les épaules */
-    for (const s of [-1, 1]) for (let i = 0; i < 30; i++) { const q = (i + r()) / 30, p = point(.10 + r() * .10, mix(.2, 1.3, q) * s); p[0] += raie * (1 - q); meche(p, [s * (.75 + q * .3), .12, .80 - q * .6], 3.7 + r() * .7, { h: .085 + r() * .045, larg: eff(.14 + r() * .05), n: 26, souple: .45, e: .07 + r() * .05, champ: (p, k) => [s * (p[1] > .30 ? (.80 - .3 * q) * lisse(1.22, .60, p[1]) : p[1] > -.7 ? -.06 : -.05 + .06 * q), -1, p[1] > .55 ? .42 - q * .3 : p[1] < -.9 ? .22 * (1 - q) : 0], ombre: k => mix(.95, 1, k) }); }
-    /* une frange fine, presque transparente */
-    for (let i = 0; i < 58; i++) { const u = (i + r() * .7) / 58, ph = mix(-.78, .78, u), a = Math.abs(ph); meche(point(.14 + r() * .12, ph * .7), [Math.sin(ph) * .8, 0, 1], 1.34 + a * .34 + r() * .16, { h: .125 + r() * .035, larg: eff(.060 + r() * .03), souple: .20, champ: p => [Math.sin(ph) * (.18 + a * .55), -1, p[1] > .55 ? .5 : .03] }); }
-    H.fous(40, .115, .40);
+    const H = coiffeur(F, V, 23), { r, point, nappe, touffe } = H, RAIE = .20;
+    /* la masse : un carré près du crâne, qui s'arrête un peu sous la mâchoire, pointes inégales */
+    for (const [h, o] of [[.012, .5], [.045, .85]]) for (let i = 0; i < 46; i++) { const ph = mix(-1.25, 1.25, (i + r()) / 46), s = ph < .22 ? -1 : 1, pts = [], nor = []; for (let j = 0; j <= 12; j++) { const k = j / 12, p = point(mix(1.29 + .08 * Math.abs(ph), .42, k), ph + s * .55 * Math.sin(k * 1.6), mix(-.05, h, lisse(0, .2, k)) + .035 * Math.sin(k * Math.PI)); pts.push(p); nor.push(H.norm(p)); } F.ruban(pts, nor, () => .13, { graine: r() * 50, mat: 0, souple: 0, bombe: .16, ombre: () => o }); }   /* racines du front, coiffées vers l'arrière */
+    const tombe = v => (p, k, N0) => { const l = lisse(.1, -.6, p[1]), f = lisse(.80, 1, k); return [-p[0] * .16 * l * (1 - f) + (N0[0] * .85 + (v - .5) * .9) * f + Math.sin(k * 4 + v * 6) * .07 * l, -1 + .45 * f, (v - .4) * .5 * f - .04 * l]; };
+    for (const [h, o, n] of [[.012, .34, 60], [.035, .66, 66], [.06, 1, 60]]) nappe(n, .10, .85, .95, T - .95, ph => { ph = Math.atan2(Math.sin(ph), Math.cos(ph)); return { dir: [Math.sin(ph) * .7, -.5, Math.cos(ph) * .8], L: 2.42 + r() * .34, h: h + r() * .018, larg: eff(.12 + r() * .09), souple: .45, champ: tombe(r()), ombre: k => o * mix(1, .85, k) }; });
+    /* devant : tout part de la raie, monte un peu, puis redescend vers l'arrière de la joue */
+    for (const s of [-1, 1]) for (let i = 0; i < 40; i++) { const q = (i + r() * .8) / 40, large = s < 0 ? 1 : .72, p = [RAIE * .8 + s * .03, 0, mix(1.02, .10, q)]; p[1] = .28 + .92 * Math.sqrt(Math.max(.05, 1 - ((p[2] - .30) / .97) ** 2)); H.meche(p, [s * .8, .45 - q * .3, .55 - q * .5], 2.36 + r() * .35 - (s > 0 ? .15 : 0), { h: mix(.10, .065, q) + r() * .025, larg: eff(.10 + r() * .08), n: 26, souple: .40, champ: (x, k, N0) => { const f = lisse(.82, 1, k); return [s * (x[1] > .60 ? .80 * large : x[1] > .0 ? -.02 : -.16 + .55 * f), -1 + .4 * f, x[1] > .45 ? -.10 - .25 * q : -.30 + .35 * f]; }, ombre: k => mix(.85, 1, k) }); }
+    /* des mèches fines tombent sur le front et la joue, chacune à sa façon */
+    for (const [x, L, a, nb] of [[-.02, 1.25, -.62, 5], [-.16, 1.55, -.80, 6], [.10, .95, -.20, 3], [.34, 1.20, .62, 5], [.42, 1.60, .55, 5], [-.34, 1.75, -.62, 6]]) touffe([x, 1.02 - Math.abs(x) * .22, 1.02], [a * .9, .35, 1], L, nb, (p, k) => [a * (p[1] > .35 ? .95 : .32) - a * 1.1 * lisse(.65, 1, k), -1, p[1] > .55 ? .42 : -.02], { h: .10, w: .034, souple: .55 });
+    H.fous(60, .085, .34);
     lycoris(F, [.80, .62, .92], [.6, .25, 1], .27, r); lycoris(F, [.92, .32, .74], [.85, -.05, .8], .17, r);
     F.cousu(true);
     /* la robe : col de dentelle en deux volants, ruban de velours, galon d'or */
@@ -127,26 +132,30 @@ const gloria = {
   cils: { haut: 78, bas: 32, L: .072, w: .0020 },
   habit(p, n) { return add(p, n, .065 + .05 * lisse(1.2, 1.7, Math.abs(p[0]))); },
   construire(F, V, S) {
-    const H = coiffeur(F, V, 37), { r, C, E, point, meche, nappe, norm } = H;
-    /* l'anneau de la couronne : au-dessus du front, plus bas derrière */
-    const anneau = ph => .80 + .52 * Math.pow((1 - Math.cos(ph)) * .5, .8), vers = (th0, th1, ph0, ph1, o) => { const n = 12, pts = [], nor = []; for (let i = 0; i <= n; i++) { const k = i / n, p = point(mix(th0, th1, k), mix(ph0, ph1, k), mix(-.045, o.h, lisse(0, .22, k)) + (o.gonfle || 0) * Math.sin(k * Math.PI)); pts.push(p); nor.push(norm(p)); } F.ruban(pts, nor, () => o.w, { graine: r() * 50, mat: 0, souple: 0, bombe: .18, ombre: o.ombre || (() => 1) }); };
-    /* cheveux tirés de la lisière vers la tresse, puis du sommet vers la tresse */
-    for (const [h, o] of [[.005, .55], [.028, 1]]) {
-      for (let i = 0; i < 74; i++) { const ph = (i + r() * .6) / 74 * T, c = Math.cos(ph), bas = c > .2 ? mix(1.36, 1.15, lisse(.55, 1, c)) : mix(1.95, 1.60, lisse(-.6, .2, c)); vers(bas, anneau(ph) - .02, ph + Math.sin(ph) * .08, ph, { h, w: .125, gonfle: .035, ombre: k => o * mix(1, .45, lisse(.7, 1, k)) }); }
-      for (let i = 0; i < 60; i++) { const ph = (i + r() * .6) / 60 * T; vers(.05, anneau(ph), ph * 1 + .5, ph, { h, w: .15, gonfle: .02, ombre: k => o * mix(1, .45, lisse(.65, 1, k)) }); }
+    const H = coiffeur(F, V, 37), { r, point, norm, touffe } = H, RAIE = .16;
+    /* la tresse part de la raie, passe au-dessus de l'oreille et descend vers la nuque, de chaque côté */
+    const s0 = .16, s1 = 2.75, anneau = ph => mix(.60, 1.92, Math.pow(borne((Math.abs(ph) - s0) / (s1 - s0)), 1.05));
+    const vers = (th0, th1, ph0, ph1, h, w, o, gonfle = .03) => { const n = 12, pts = [], nor = []; for (let i = 0; i <= n; i++) { const k = i / n, p = point(mix(th0, th1, k), mix(ph0, ph1, k), mix(-.045, h, lisse(0, .22, k)) + gonfle * Math.sin(k * Math.PI)); pts.push(p); nor.push(norm(p)); } F.ruban(pts, nor, () => w, { graine: r() * 50, mat: 0, souple: 0, bombe: .18, ombre: k => o * mix(1, .5, lisse(.75, 1, k)) }); };
+    for (const [h, o, w] of [[.004, .5, .13], [.03, .8, .10], [.05, 1, .06]]) for (const s of [-1, 1]) {
+      for (let i = 0; i < 40; i++) { const u = (i + r()) / 40, ph = mix(0, s1, u), c = Math.cos(ph), bas = c > .2 ? mix(1.44, 1.23, lisse(.55, 1, c)) : mix(1.98, 1.70, lisse(-.6, .2, c)), q = Math.max(s0 + .06, ph); if (bas > anneau(q)) vers(bas, anneau(q), s * ph, s * (q + .12), h + r() * .02, w, o); }         /* de la lisière vers la tresse */
+      for (let i = 0; i < 34; i++) { const u = (i + r()) / 34, ph = mix(s0 + .05, s1, u); vers(mix(.42, .03, lisse(0, .3, u)), anneau(ph) - .03, mix(.12, s * ph * .6, lisse(0, .4, u)), s * ph, h + .01 + r() * .025, w * 1.25, o, .055); }   /* de la raie vers la tresse, avec du volume */
     }
-    /* la tresse : trois brins, quatre mèches par brin */
-    const tours = 11, n = 330; for (let b = 0; b < 3; b++) { const pts = []; for (let i = 0; i <= n; i++) { const ph = i / n * T, g = ph * tours + b * T / 3, base = point(anneau(ph), ph, .045), N0 = norm(base), t = nz(cross(N0, add(point(anneau(ph + .01), ph + .01, .045), base, -1))), gr = .95 + .10 * Math.cos(ph); pts.push(add(add(base, t, Math.sin(g) * .092 * gr), N0, (.030 + Math.sin(g * 2) * .046) * gr)); } F.cordon(pts, () => .074, { graine: b * 9, mat: 9, cotes: 12, torsade: 9, ombre: k => mix(.45, 1, .5 + .5 * Math.sin((k * T * tours + b * T / 3) * 2)) }); }
-    /* les mèches échappées */
-    const boucle = (f, a, v, s) => (p, k) => { const l = lisse(.55, -.3, p[1]); return [Math.sin(k * f + v) * a * l + s * .10, -1, Math.cos(k * f + v) * a * .7 * l + .06]; };
-    const locks = (p, dir, L, o, nb) => { const g = r() * 50, v = o.v; for (let j = 0; j < nb; j++) { const e = [(r() - .5) * .07, (r() - .5) * .05, (r() - .5) * .05]; meche(add(p, e), dir, L * (.82 + r() * .3), { h: .04 + r() * .03, larg: eff(.026 + r() * .028), souple: .9, n: 28, g: g + j * 3.1, champ: boucle(o.f, o.a, v + (r() - .5) * .35, o.s) }); } };
-    for (const s of [-1, 1]) { locks(point(1.02, s * .66), [s * .7, .25, 1], 2.05, { f: 10, a: .55, v: s, s }, 9); locks(point(1.10, s * .95), [s * .8, 0, .7], 1.55, { f: 11, a: .5, v: s + 2, s }, 7); locks(point(1.55, s * 2.0), [s * .5, -.6, -.2], 1.7, { f: 9, a: .5, v: s + 1, s: s * .8 }, 8); }
-    for (const [ph, L] of [[-.30, .62], [.16, .50], [.40, .78]]) locks(point(.90, ph), [ph, .7, 1], L, { f: 5, a: .35, v: ph * 9, s: Math.sign(ph) * 3.4 }, 5);
-    H.fous(26, .10, .30, (p, k) => [(r() - .5) * 1.6, .5 - k * 1.6, (r() - .5) * 1.2]);
+    for (const s of [-1, 1]) for (let i = 0; i < 16; i++) vers(1.27, .30 + r() * .1, s * (.02 + r() * .16), s * (.03 + r() * .20), .035 + r() * .025, .10, .95, .03);
+    /* l'épi : des brins venus des deux bords se croisent au milieu ; les bords sont tirés, un peu défaits */
+    const axe = (u, s) => { const ph = mix(s0, s1, u), p = point(anneau(ph), s * ph, .03), q = point(anneau(ph + .02), s * (ph + .02), .03), N0 = norm(p), t = nz(add(q, p, -1)); return { p, N: N0, t, c: nz(cross(N0, t)) }; };
+    for (const s of [-1, 1]) for (let i = 0; i < 22; i++) for (const e of [-1, 1]) { const u0 = (i + (e > 0 ? .5 : 0)) / 22 * .97, w = mix(.17, .25, Math.sin(u0 * Math.PI * .8 + .3)) * (.90 + r() * .24); for (let b = 0; b < 4; b++) { const pts = [], nor = [], lache = .85 + b * .10 + (b > 2 ? r() * .28 : 0); for (let j = 0; j <= 10; j++) { const k = j / 10, A = axe(Math.min(1, u0 + k * .075 + (b - 1.5) * .006), s), x = e * w * lache * Math.cos(k * Math.PI * .56) - e * .012, h = .045 + .12 * Math.sin((k * .85 + .12) * Math.PI) * (1.1 - b * .12) - .05 * k * k; pts.push(add(add(A.p, A.c, x), A.N, h)); nor.push(nz(add(A.N, A.c, e * (1 - k) * .7))); } F.ruban(pts, nor, k => .078 * (1 - .35 * k), { graine: i * 3.1 + b * 7 + e, mat: 0, souple: 0, bombe: .26, ombre: k => mix(1, .28, lisse(.62, 1, k)) * mix(.55, 1, lisse(0, .15, k)) }); } }
+    /* le chignon bas, sur la nuque */
+    for (let i = 0; i < 26; i++) { const a0 = r() * T, R = .16 + r() * .20, inc = (r() - .5) * 1.2, pts = [], nor = []; for (let j = 0; j <= 16; j++) { const a = a0 + j / 16 * 3.4, d = [Math.cos(a) * R * 1.35, Math.sin(a) * R * .95, inc * Math.cos(a) * R * .5 - .16 + r() * .01], p = add([0, -.52, -.60], d); pts.push(p); nor.push(nz([d[0], d[1], -.5])); } F.ruban(pts, nor, () => .10, { graine: r() * 50, mat: 0, souple: 0, bombe: .3 }); }
+    /* les longues mèches qui encadrent le visage, ondulées, inégales */
+    const onde = (s, f, a, v) => (p, k) => { const haut = p[1] > .15; return [s * (haut ? .42 : -.09) + Math.sin(k * f + v) * a * lisse(.35, .6, k), -1, p[1] > .62 ? .40 : -.02 + Math.cos(k * f + v) * a * .5 * lisse(.4, .7, k)]; };
+    for (const [s, ph, L, nb, f, a, v] of [[-1, .10, 2.75, 9, 7.5, .42, 0], [-1, .34, 2.30, 6, 8.5, .50, 2], [1, .30, 2.60, 9, 7.8, .44, 3.2], [1, .52, 2.05, 6, 9, .52, 1]]) touffe(point(.78, s * ph), [s * .55, .10, 1], L, nb, onde(s, f, a, v), { h: .075, w: .046, n: 30, souple: .85 });
+    for (const [ph, L, a] of [[-.05, .85, -.55], [-.22, 1.15, -.7], [.24, .95, .6]]) touffe(point(.82, ph), [a, .4, 1], L, 4, (p, k) => [a * (p[1] > .35 ? .9 : .3) - a * lisse(.7, 1, k), -1, p[1] > .55 ? .42 : 0], { h: .07, w: .026, souple: .6 });
+    for (const [s, x, L] of [[-1, 1.45, 1.5], [1, 1.5, 1.3], [-1, 1.9, 1.7], [1, 2.0, 1.6]]) touffe(point(1.45, s * x), [s * .5, -.5, 0], L, 4, onde(s * .15, 9, .5, x), { h: .05, w: .028, souple: 1 });
+    H.fous(54, .10, .30, (p, k) => [(r() - .5) * 1.6, .4 - k * 1.7, (r() - .5) * 1.2]);
     F.cousu(true);
     /* l'uniforme : col montant, brandebourgs, épaulettes à franges, fourragère, étoile */
     const hc = montant(V, -1.76, -1.27, .03);
-    F.nappe(hc, 60, 6, { mat: 7, ombre: (u, v) => mix(.7, 1, v) }); for (const [v, w] of [[1, .024], [.80, .013], [.05, .022]]) F.cordon(ligne(72, k => { const p = hc(k, v), a = k * T; return [p[0] + Math.sin(a) * .015, p[1], p[2] + Math.cos(a) * .015]; }), () => w, { torsade: 22, cotes: 6 });
+    F.nappe(hc, 60, 6, { mat: 2, ombre: (u, v) => mix(.7, 1, v) }); for (const [v, w] of [[1, .024], [.80, .013], [.05, .022]]) F.cordon(ligne(72, k => { const p = hc(k, v), a = k * T; return [p[0] + Math.sin(a) * .015, p[1], p[2] + Math.cos(a) * .015]; }), () => w, { torsade: 22, cotes: 6 });
     /* le plastron sombre sous les tresses d'or */
     F.nappe((u, v) => S.devant(mix(-1, 1, u) * mix(.80, .46, v), mix(-1.86, -4.1, v), .02).p, 22, 18, { mat: 7 });
     for (const s of [-1, 1]) F.cordon(ligne(40, k => S.devant(s * mix(.81, .47, k), mix(-1.83, -4.1, k), .04).p), () => .022, { torsade: 14 });

@@ -11,9 +11,9 @@ export function charger(url) {
     const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n;
     const f16 = (p, c) => Float32Array.from(new Int16Array(b, o + p, c), v => v / h.ech), oct = p => new Uint8Array(b, o + p, h.nPeau), tri = k => new Uint16Array(b, o + h['tris_' + k][0], h['tris_' + k][1]);
     const nb = h.bords.reduce((a, c) => a + c), N = h.nPeau + nb + h.nDents, visages = {}, expr = {};
-    for (const [k, v] of Object.entries(h.visages)) { const p = new Float32Array(N * 3); p.set(f16(v.peau, h.nPeau * 3)); p.set(f16(v.bord, nb * 3), h.nPeau * 3); p.set(f16(v.dents, h.nDents * 3), (h.nPeau + nb) * 3); visages[k] = { ...v, p, torse: f16(v.torse, h.nTorse * 3), ombre: oct(v.ombre) }; }
+    for (const [k, v] of Object.entries(h.visages)) { const p = new Float32Array(N * 3); p.set(f16(v.peau, h.nPeau * 3)); p.set(f16(v.bord, nb * 3), h.nPeau * 3); p.set(f16(v.dents, h.nDents * 3), (h.nPeau + nb) * 3); visages[k] = { ...v, p, torse: f16(v.torse, h.nTorse * 3) }; }
     for (const [k, [i, d, c]] of Object.entries(h.expr)) expr[k] = { i: new Uint16Array(b, o + i, c), d: f16(d, c * 3) };
-    return { N, nPeau: h.nPeau, nTorse: h.nTorse, bords: h.bords, tris: tri('peau'), torse: tri('torse'), dents: Uint16Array.from(tri('dents'), v => v + h.nPeau + nb), levres: oct(h.levres), dedans: oct(h.dedans), cils: oct(h.cils), visages, expr };
+    return { N, nPeau: h.nPeau, nTorse: h.nTorse, bords: h.bords, tris: tri('peau'), torse: tri('torse'), dents: Uint16Array.from(tri('dents'), v => v + h.nPeau + nb), levres: oct(h.levres), dedans: oct(h.dedans), cils: oct(h.cils), ombre: oct(h.ombre), visages, expr };
   });
 }
 
@@ -99,7 +99,7 @@ export function creerMoteur(gl, D, V, { sourcils: SO, cils: CI, construire, habi
 
   /* la peau et les dents, déformées sur le processeur */
   const pos = V.p.slice(), nor = new Float32Array(D.N * 3), bPos = tampon(pos, true), bNor = tampon(nor, true), bRep = tampon(V.p), marque = new Float32Array(D.N * 4);
-  for (let i = 0; i < D.nPeau; i++) { marque.set([D.levres[i] / 255, D.dedans[i] / 255, V.ombre[i] / 255, D.cils[i] / 255], i * 4); }
+  for (let i = 0; i < D.nPeau; i++) { marque.set([D.levres[i] / 255, D.dedans[i] / 255, D.ombre[i] / 255, D.cils[i] / 255], i * 4); }
   const at = [['aP', bPos, 3], ['aN', bNor, 3], ['aR', bRep, 3], ['aL', tampon(marque), 4]], oPeau = objet(at, D.tris), oDents = objet(at, D.dents);
   const tous = new Uint16Array(D.tris.length + D.dents.length); tous.set(D.tris); tous.set(D.dents, D.tris.length);
   function deformer(m) {
@@ -150,8 +150,8 @@ export function creerMoteur(gl, D, V, { sourcils: SO, cils: CI, construire, habi
   return {
     prog, tampon, objet, oPeau, oDents, oFils, oTorse, oRuban, oOeil, oEcran, V, triangles: g.I.length / 3,
     trace(o) { gl.bindVertexArray(o.v); gl.drawElements(gl.TRIANGLES, o.n, o.t, 0); },
-    preparer(m, dt, px, grosse = 1) { deformer(m); planter(px); const but = [m.hoche, m.tourne, m.penche], k = 1 - Math.exp(-dt * 3.2); for (let i = 0; i < 3; i++) retard[i] += (but[i] - retard[i]) * k; etat = { m, tete: rot(but[0], but[1], -but[2]), ret: rot(retard[0], retard[1], -retard[2]) }; if (grosse !== 1) for (const r of [etat.tete, etat.ret]) for (let i = 0; i < 9; i++) r[i] *= grosse; }   /* une tête plus grosse, pour le pixel art */,
-    poser(P, VP, soleil) { gl.useProgram(P.p); const u = P.u, m = etat.m; gl.uniformMatrix4fv(u.uVP, false, VP); if (u.uSoleil) gl.uniformMatrix4fv(u.uSoleil, false, soleil); gl.uniformMatrix3fv(u.uTete, false, etat.tete); if (u.uRetard) gl.uniformMatrix3fv(u.uRetard, false, etat.ret); gl.uniform3f(u.uPivot, 0, -.85, .05); if (u.uT) gl.uniform1f(u.uT, m.t); if (u.uVent) gl.uniform1f(u.uVent, m.vent); gl.uniform1f(u.uSouffle, m.souffle); return u; },
+    preparer(m, dt, px) { deformer(m); planter(px); const but = [m.hoche, m.tourne, m.penche], k = 1 - Math.exp(-dt * 3.2); for (let i = 0; i < 3; i++) retard[i] += (but[i] - retard[i]) * k; etat = { m, tete: rot(but[0], but[1], -but[2]), ret: rot(retard[0], retard[1], -retard[2]) }; },
+    poser(P, VP, soleil) { gl.useProgram(P.p); const u = P.u, m = etat.m; gl.uniformMatrix4fv(u.uVP, false, VP); if (u.uSoleil) gl.uniformMatrix4fv(u.uSoleil, false, soleil); if (u.uTete) gl.uniformMatrix3fv(u.uTete, false, etat.tete); if (u.uRetard) gl.uniformMatrix3fv(u.uRetard, false, etat.ret); gl.uniform3f(u.uPivot, 0, -.85, .05); if (u.uT) gl.uniform1f(u.uT, m.t); if (u.uVent) gl.uniform1f(u.uVent, m.vent); if (u.uSouffle) gl.uniform1f(u.uSouffle, m.souffle); return u; },
     /* les deux yeux ; regle(u) reçoit la direction du regard */
     yeux(u, m) { const gx = m.regardX * .40, gy = m.regardY * .24; for (const [q, s] of [[V.oeilG, -1], [V.oeilD, 1]]) { gl.uniform4f(u.uO, q[0], q[1], q[2], q[3] * 1.01); const a = gx + s * .03; if (u.uRegard) gl.uniform3f(u.uRegard, Math.sin(a) * Math.cos(gy), Math.sin(gy), Math.cos(a) * Math.cos(gy)); this.trace(oOeil); } },
     /* une texture de bruit : r fin, g large, b moyen */

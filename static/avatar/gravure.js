@@ -1,13 +1,13 @@
 /* Style « Gravure » : un portrait de cinéma en 3D. Peau, yeux, cheveux et étoffes éclairés comme en studio ;
-   la lumière se défait en traits de burin vers le bas du buste et dans l'ombre. */
-import { charger, creerMoteur, camera, soleil, nz, VS_PEAU, VS_RUBAN, VS_OEIL, VS_PLEIN } from './moteur.js';
+   tout est dessiné par des lignes de lumière, comme un billet gravé ou l'image d'une machine. */
+import { charger, creerMoteur, camera, soleil, nz, hasard, T, VS_PEAU, VS_RUBAN, VS_OEIL, VS_PLEIN } from './moteur.js';
 import { TENUES } from './tenues.js';
 
 const hex = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));
 const STYLE = {
   alice: { peau: '#f6d9cc', joue: '#ee8f8c', levre: '#d9767c', iris: '#4f9fe0', iris2: '#1c4a8e', ch1: '#2f629f', ch2: '#9fd2f7', reflet: '#eef9ff', sourcil: '#7590ab', cle: '#fff1e2', contre: '#7fc4ff', contre2: '#5b7be0', ciel: '#2c3a63', sol: '#3a2a35', habit: '#5d9bd0', habit2: '#f7f5f2', ruban: '#24376e', metal: '#e9c46a', taches: .35 },
-  elise: { peau: '#f8d8c4', joue: '#f07a6c', levre: '#d0595a', iris: '#a5562a', iris2: '#34120c', ch1: '#2a080a', ch2: '#8a2a24', reflet: '#ff947c', sourcil: '#7a3a34', cle: '#ffeeda', contre: '#ff8a5c', contre2: '#ff3f4a', ciel: '#4a2836', sol: '#40201f', habit: '#8f1420', habit2: '#f6ead8', ruban: '#4c0710', metal: '#ecc777', taches: 0 },
-  gloria: { peau: '#f4d6c0', joue: '#e88a72', levre: '#bb4f4c', iris: '#d99a2c', iris2: '#5c3208', ch1: '#7d5522', ch2: '#dcb46c', reflet: '#fff0cc', sourcil: '#a07a48', cle: '#fff0dc', contre: '#ffdca0', contre2: '#e8913a', ciel: '#3d3550', sol: '#41301f', habit: '#a87324', habit2: '#f3e7cf', ruban: '#1b1622', metal: '#f4d078', taches: 0 },
+  elise: { peau: '#f8dcca', joue: '#f07a6c', levre: '#cf5a5a', iris: '#6e4128', iris2: '#1c0b08', ch1: '#07060a', ch2: '#2c2830', reflet: '#c9d4ff', sourcil: '#2c2226', cle: '#ffeeda', contre: '#ff8f74', contre2: '#ff3f4a', ciel: '#4a2836', sol: '#40201f', habit: '#8f1420', habit2: '#f6ead8', ruban: '#4c0710', metal: '#ecc777', taches: 0 },
+  gloria: { peau: '#f4d6c0', joue: '#e88a72', levre: '#c0605a', iris: '#d99a2c', iris2: '#5c3208', ch1: '#8a6433', ch2: '#e6c485', reflet: '#fff3d6', sourcil: '#a07a48', cle: '#fff0dc', contre: '#ffdca0', contre2: '#e8913a', ciel: '#3d3550', sol: '#41301f', habit: '#34364a', habit2: '#efe4d0', ruban: '#191722', metal: '#ecca84', taches: 0 },
 };
 const DEMI = 2.26;   /* demi-hauteur visible */
 const L = nz([-.40, .56, 1.0]);
@@ -23,8 +23,8 @@ vec3 ton(vec3 c){ c *= .50; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) +
 vec3 oeilV(vec3 p){ return normalize(vec3(0., -.9, 9.) - p); }
 vec3 ambiance(vec3 n){ return mix(uSol, uCiel, n.y * .5 + .5) * 1.0 + uCle * .20 * max(0., dot(n, normalize(vec3(.65, -.05, .75)))); }
 vec3 contre(vec3 n, vec3 v, float g){ float f = pow(1. - max(0., dot(n, v)), g); vec3 a = normalize(vec3(.92, .38, -.42)), b = normalize(vec3(-.95, .25, -.55)); return (uContre * pow(max(0., dot(n, a) + .12), 1.3) * 2.6 + uContre2 * pow(max(0., dot(n, b) + .05), 1.4) * 1.5) * mix(.12, 1., f) * (.55 + uEclat * .8); }
-/* le burin : des tailles serrées qui remplacent la matière quand k monte */
-vec3 burin(vec3 c, float p, float k){ if (k < .01) return c; float t = dot(c, vec3(.35, .5, .15)), d = abs(fract(p) - .5) * 2., w = clamp(pow(t, .55) * 1.25, .05, 1.), a = fwidth(p) * 1.5, g = smoothstep(w + a, w - a, d); return mix(c, (c * 1.7 + uContre * .03) * mix(g, w, smoothstep(.5, 1.2, a)), k); }`;
+/* le burin : une ligne de lumière à la fois ; plus c'est clair, plus la ligne est large ; k = force du filtre */
+vec3 burin(vec3 c, float p, float k){ float t = dot(c, vec3(.35, .5, .15)), d = abs(fract(p) - .5) * 2., w = clamp(pow(max(t, 0.), .50) * 1.20 + .05, .10, .95), a = fwidth(p) * 1.5, g = smoothstep(w + a, w - a, d), m = mix(g, min(1., w), smoothstep(.45, 1.1, a)); return mix(c, c * 1.22 * m + uContre * .012 * (1. - m), k); }`;
 const FS_PEAU = COMMUN + `
 uniform vec3 uCh; uniform float uTaches; in vec3 vN, vR, vP; in vec4 vL;
 void main(){
@@ -50,7 +50,7 @@ void main(){
   float t = exp(-9. * (vR.x * vR.x)) * .35 + .65; r += uJoueC * uCle * .035 * smoothstep(.25, .7, ao); r += uCle * gl * F * 2.4 * max(0., nl) * s * t * ao * (1. - cr); 
   vec3 H2 = normalize(normalize(vec3(.75, .25, .75)) + v); r += uCiel * ggx(max(0., dot(n, H2)), .38) * .09 * ao * (1. - cr) * (1. + lv);
   r += contre(n, v, 2.2) * c * .85 * ao * mix(1., .35, cr) + contre(n0, v, 4.) * .10 * ao;
-  r = burin(r, (vR.y * .94 + vR.z * .22) * uTrait, 0.);
+  r = burin(r, (vR.y * .93 + vR.z * .30 + .012 * sin(vR.x * 9.)) * uTrait, mix(.90, .45, lv));
   o = vec4(ton(r), 1.); }`;
 const FS_OEIL = COMMUN + `
 uniform vec3 uRegard, uIris, uIris2; uniform vec4 uO; uniform float uClin; in vec3 vL, vN, vP;
@@ -86,7 +86,7 @@ void main(){ vec3 n = normalize(vN), v = oeilV(vP), c; float m = vS.z, al = 1.; 
     float d = clamp((dot(n, uL) * .75 + .42) / 1.17, 0., 1.); d = pow(d, 1.15); vec3 base = mix(uCh1, uCh2, clamp(b * .85 + .16 * vU.y, 0., 1.)); float ao = vS.w;
     c = base * (uCle * d * mix(.14, 1., s) * 1.75 + ambiance(n) * 1.05 * ao) * mix(.45, 1., ao); c += uReflet * uCle * (s1 * 1.1 * smoothstep(.15, .8, b)) * d * s * ao + uCh2 * uCle * s2 * 1.5 * d * s * ao * (.25 + 1.2 * b);
     float f = pow(1. - max(0., dot(n, v)), 2.4); c += (uContre * max(0., dot(n, normalize(vec3(.92, .38, -.42))) + .25) * 1.7 + uContre2 * max(0., dot(n, normalize(vec3(-.95, .25, -.55))) + .2) * 1.1) * mix(uCh2, vec3(1.), .25) * (.10 + f) * (.45 + uEclat * .8) * (.35 + b) * ao;
-    c = burin(c, vU.x * 7. + vS.x, smoothstep(-2.3, -3.4, vR.y) * .8);
+    c = burin(c, vU.x * 5. + vS.x, .62);
     o = vec4(ton(c), al); return; }
   float s = ombre(.007, .010), ao = vS.w;
   if (m < 1.5) { c = etoffe(uHabit * (.88 + .24 * bruit(vR.xy * 5.)), n, v, s, ao, .55); }
@@ -98,8 +98,14 @@ void main(){ vec3 n = normalize(vN), v = oeilV(vP), c; float m = vS.z, al = 1.; 
   else if (m < 7.5) { c = etoffe(uRubanC, n, v, s, ao, 1.6) + uCle * pow(max(0., dot(reflect(-v, n), uL)), 14.) * .10 * s; }
   else { /* le buste : plis larges, trame fine */
     float pl = texture(uBruit, vec2(vR.x * .55 + vR.z * .3, vR.y * .10)).g - .5, p2 = texture(uBruit, vec2(vR.x * 1.3 - vR.y * .5, vR.y * .42)).g - .5; n = normalize(n + vec3(pl * 1.0 + p2 * .55, p2 * .5, 0.)); ao *= 1. - .5 * smoothstep(0., .35, -pl - p2 * .5); c = etoffe(uHabit * (.86 + .22 * bruit(vec2(vU.x * 3., vR.y * 2.))), n, v, s, ao, .55); }
-  c = burin(c, vR.y * uTrait * .8 + vR.z * 2., smoothstep(-2.3, -3.3, vR.y) * .9);
+  c = burin(c, m > 2.5 && m < 3.5 ? 0. : (vR.y * .85 + vR.z * .30) * uTrait * .9, m > 2.5 && m < 3.5 || m > 4.5 && m < 6.5 ? 0. : .85);
   o = vec4(ton(c), 1.); }`;
+/* des éclats de données qui se détachent des cheveux */
+const VS_POINT = `#version 300 es
+precision highp float; uniform mat4 uVP; uniform mat3 uRetard; uniform vec3 uPivot; uniform float uT, uVent, uD; in vec3 aP, aN; out float vA, vK;
+void main(){ float k = fract(aN.x + uT * aN.y * (.5 + uVent)); vec3 p = uRetard * (aP - uPivot) + uPivot + vec3(.55 + .9 * uVent, .60 - .3 * k, -.2) * k * (.6 + aN.z) + .10 * vec3(sin(uT * .8 + aN.x * 40.), cos(uT * .6 + aN.x * 70.), 0.) * k; vA = sin(min(1., k * 6.) * 1.57) * (1. - k); vK = aN.z; gl_Position = uVP * vec4(p, 1.); gl_PointSize = uD * (1.8 + aN.z * 4.2); }`;
+const FS_POINT = `#version 300 es
+precision highp float; uniform vec3 uContre, uReflet; uniform float uEclat; in float vA, vK; out vec4 o; void main(){ vec2 q = abs(gl_PointCoord - .5) * 2.; float d = length(q), a = vK > .55 ? step(max(q.x, q.y), .62) : exp(-d * d * 5.) * step(d, 1.); a *= vA * (.9 + uEclat * .9); o = vec4(mix(uContre, uReflet, vK) * a, a * .5); }`;
 /* le tirage : flou d'arrière-plan, halo des hautes lumières, grain */
 const FS_FLOU = `#version 300 es
 precision mediump float; uniform sampler2D uI; uniform vec2 uD; in vec2 vT; out vec4 o; void main(){ vec4 c = texture(uI, vT) * .227; c += (texture(uI, vT + uD * 1.385) + texture(uI, vT - uD * 1.385)) * .316 + (texture(uI, vT + uD * 3.231) + texture(uI, vT - uD * 3.231)) * .0703; o = c; }`;
@@ -108,10 +114,11 @@ precision highp float; uniform sampler2D uI, uF; uniform float uT, uGris; in vec
   vec3 h = max(vec3(0.), f.rgb - .42); c.rgb += h * h * .5 + h * .06; c.a = max(c.a, min(1., dot(h, vec3(.5)))); float lu = dot(c.rgb, vec3(.3, .55, .15)); c.rgb = mix(vec3(lu), c.rgb, .84); c.rgb = mix(c.rgb, c.rgb * c.rgb * (3. - 2. * c.rgb), .25); float g = fract(sin(dot(gl_FragCoord.xy + fract(uT) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5; c.rgb += g * .022 * c.a; c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.3, .55, .15))), uGris); float bas = smoothstep(0., .20, vT.y); o = c * bas; }`;
 
 export async function creerGravure(toile, entite, { base = '/static/avatar/', dprMax = () => 1.75 } = {}) {
-  const D = await charger(base + 'modeles.bin'), nom = D.visages[entite] ? entite : 'alice', V = D.visages[nom], S = STYLE[nom], gris = !D.visages[entite];
+  const D = await charger(base + 'modeles.bin'), nom = STYLE[entite] ? entite : 'alice', V = D.visages[nom], S = STYLE[nom], gris = !STYLE[entite];
   const gl = toile.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' }); if (!gl) throw Error('WebGL2 absent');
   const M = creerMoteur(gl, D, V, TENUES[nom]), { prog } = M;
-  const pPeau = prog(VS_PEAU, FS_PEAU), pPoil = prog(VS_PEAU, FS_POIL), pDent = prog(VS_PEAU, FS_DENT), pRuban = prog(VS_RUBAN, FS_RUBAN), pOeil = prog(VS_OEIL, FS_OEIL), pFlou = prog(VS_PLEIN, FS_FLOU), pTirage = prog(VS_PLEIN, FS_TIRAGE);
+  const pPeau = prog(VS_PEAU, FS_PEAU), pPoil = prog(VS_PEAU, FS_POIL), pDent = prog(VS_PEAU, FS_DENT), pRuban = prog(VS_RUBAN, FS_RUBAN), pOeil = prog(VS_OEIL, FS_OEIL), pFlou = prog(VS_PLEIN, FS_FLOU), pTirage = prog(VS_PLEIN, FS_TIRAGE), pPoint = prog(VS_POINT, FS_POINT);
+  const NP = 150, ha = hasard(3), pp = [], pq = []; for (let i = 0; i < NP; i++) { const a = ha() * T, y = 1.05 - ha() * 2.0, q = Math.sqrt(Math.max(.1, 1 - (y / 1.35) ** 2)); pp.push(Math.sin(a) * q * .95, y, .25 + Math.cos(a) * q * .8); pq.push(ha(), .05 + ha() * .10, ha()); } const oPoint = M.objet([['aP', M.tampon(new Float32Array(pp)), 3], ['aN', M.tampon(new Float32Array(pq)), 3]]);
   const tex = (w, h, i, f, t, d, fi = gl.LINEAR) => { const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, i, w, h, 0, f, t, d); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, fi); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return x; };
   const tB = M.bruit();
   const SO = soleil(L, [0, -.7, .2], 2.3), om = M.ombres(tB, SO);
@@ -134,10 +141,11 @@ export async function creerGravure(toile, entite, { base = '/static/avatar/', dp
       om.tracer();   /* 1. les ombres, vues de la lumière */
       /* 2. le portrait */
       gl.bindFramebuffer(gl.FRAMEBUFFER, cib.f[0]); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const pose = P => { const u = M.poser(P, VP, SO); lie(u, 'uOmbre', 1, om.t); lie(u, 'uBruit', 0, tB); gl.uniform3fv(u.uL, L); if (u.uEclat) gl.uniform1f(u.uEclat, m.eclat); if (u.uTrait) gl.uniform1f(u.uTrait, 26); if (u.uJoue) gl.uniform3f(u.uJoue, m.joue, 0, 0); if (u.uTaches) gl.uniform1f(u.uTaches, S.taches); if (u.uPlanche) gl.uniform1f(u.uPlanche, nom === 'gloria' ? 1 : 0); if (u.uCil) gl.uniform3f(u.uCil, .030, .016, .014); for (const [n, c] of C) if (u[n]) gl.uniform3fv(u[n], c); return u; };
+      const pose = P => { const u = M.poser(P, VP, SO); lie(u, 'uOmbre', 1, om.t); lie(u, 'uBruit', 0, tB); gl.uniform3fv(u.uL, L); if (u.uEclat) gl.uniform1f(u.uEclat, m.eclat); if (u.uTrait) gl.uniform1f(u.uTrait, 34); if (u.uJoue) gl.uniform3f(u.uJoue, m.joue, 0, 0); if (u.uTaches) gl.uniform1f(u.uTaches, S.taches); if (u.uPlanche) gl.uniform1f(u.uPlanche, nom === 'gloria' ? 1 : 0); if (u.uCil) gl.uniform3f(u.uCil, .030, .016, .014); for (const [n, c] of C) if (u[n]) gl.uniform3fv(u[n], c); return u; };
       pose(pPeau); M.trace(M.oPeau); pose(pDent); M.trace(M.oDents); M.yeux(pose(pOeil), m);
       pose(pRuban); M.trace(M.oTorse);
       gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ZERO, gl.ONE_MINUS_DST_ALPHA, gl.ONE); M.trace(M.oRuban); pose(pPoil); M.trace(M.oFils); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.BLEND);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const up = M.poser(pPoint, VP, SO); gl.uniform1f(up.uD, H / 560); gl.uniform1f(up.uEclat, m.eclat); gl.uniform3fv(up.uContre, hex(S.contre).map(Math.sqrt)); gl.uniform3fv(up.uReflet, hex(S.reflet)); gl.bindVertexArray(oPoint.v); gl.drawArrays(gl.POINTS, 0, NP); gl.depthMask(true); gl.disable(gl.BLEND);
       /* 3. le tirage */
       const [f1, f2, f3, f4] = cib.f, [t2, t3, t4] = cib.t, { qw, qh } = cib; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f1); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f2); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.disable(gl.DEPTH_TEST);
       gl.useProgram(pFlou.p); gl.viewport(0, 0, qw, qh); for (const [t, f, x, y] of [[t2, f3, 1.6 / qw, 0], [t3, f4, 0, 1.6 / qh], [t4, f3, 2.6 / qw, 0], [t3, f4, 0, 2.6 / qh]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, f); lie(pFlou.u, 'uI', 0, t); gl.uniform2f(pFlou.u.uD, x, y); M.trace(M.oEcran); }
