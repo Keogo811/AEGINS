@@ -35,7 +35,7 @@ float ombre(float f, float b){ vec3 q = vO.xyz * .5 + .5; float s = 0.; for (int
 /* pigment, valeur (0 noir, 1 papier), encre, et la forme (normale, profondeur) pour les contours */
 void rends(vec3 c, float v, float e, vec3 n, float id){ o0 = vec4(c, clamp(v, 0., 1.)); o1 = vec4(n.xy * .5 + .5, clamp(gl_FragCoord.z, 0., 1.), clamp(e, 0., 1.) * .5 + id); }`;
 export const FS_PEAU = COMMUN + `
-uniform vec3 uPeau, uLevre, uCheveu; in vec3 vN, vR, vP; in vec4 vL;
+uniform vec3 uPeau, uLevre, uCheveu; uniform float uClin; in vec3 vN, vR, vP; in vec4 vL;
 void main(){ vec3 n = normalize(vN); float ax = abs(vR.x); vec3 plat = vR.y > -1.0 ? normalize(mix(n, vec3(0., 0., 1.), .72)) : n;   /* pas de contour au milieu des joues */
   if (vL.y > .80) { rends(vec3(.55, .20, .20), .22, .0, n, 0.); return; }
   /* les joues s'éclairent comme une boule lisse : c'est ce que ferait un dessinateur */
@@ -45,7 +45,7 @@ void main(){ vec3 n = normalize(vN); float ax = abs(vR.x); vec3 plat = vR.y > -1
   float j = exp(-30. * dot(vec2(ax - .44, vR.y + .33), vec2(ax - .44, (vR.y + .33) * 1.9))) * (.30 + uJoue.x * .75) + .25 * exp(-90. * dot(vR.xy - vec2(0., -.33), vR.xy - vec2(0., -.33))) * step(.9, vR.z); c = mix(c, vec3(.96, .55, .50), clamp(j, 0., .8));
   /* le nez : une ombre dessous, deux narines */ float na = smoothstep(.22, .05, length(vec2(vR.x, (vR.y + .40) * 1.2))) * step(.8, vR.z); v = mix(v, max(v, .84), na * (1. - smoothstep(-.10, -.55, n.y))); v = min(v, mix(1., .58, na * smoothstep(-.15, -.60, n.y)));
   float cr = smoothstep(.56, .66, vR.y + .55 * smoothstep(.55, -.05, vR.z) - .14 * smoothstep(.45, .62, ax)); c = mix(c, uCheveu, cr); v = mix(v, .34, cr);
-  float e = smoothstep(.46, .60, vL.w) * smoothstep(-.02, .035, vR.y) ; e = max(e, smoothstep(.62, .75, vL.w) * .22); e = max(e, smoothstep(.30, .75, vL.y) * .9); e = max(e, na * smoothstep(.34, .16, vL.z) * .85); e = max(e, step(vR.y, -.3) * smoothstep(.30, .62, vL.w) * .95);
+  /* paupière fermée : elle s'étale, seul son bord reste encré */ float e = smoothstep(mix(.46, .86, uClin), mix(.60, .97, uClin), vL.w) * smoothstep(-.02, .035, vR.y); e = max(e, smoothstep(.62, .75, vL.w) * .22); e = max(e, smoothstep(.30, .75, vL.y) * .9); e = max(e, na * smoothstep(.34, .16, vL.z) * .85); e = max(e, step(vR.y, -.3) * smoothstep(.30, .62, vL.w) * .95);
   rends(c, v, e, plat, 0.); }`;
 export const FS_OEIL = COMMUN + `
 uniform vec3 uRegard, uIris; uniform float uEclat; in vec3 vL, vN, vP;

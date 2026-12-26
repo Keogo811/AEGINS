@@ -11,7 +11,7 @@ function toileP(w, h) {
     fondu(x, y, a, b, L, f) { for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const v = borne(f ? f(i / a, j / b) : j / b, 0, .9999) * (L.length - 1), k = Math.floor(v), t = (B[(x + i & 3) + (y + j & 3) * 4] + .5) / 16; P.p(x + i, y + j, L[Math.min(L.length - 1, v - k > t ? k + 1 : k)]); } },
     disque(x, y, r, c) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + r * .6) P.p(x + i, y + j, typeof c === 'function' ? c(i / r, j / r, x + i, y + j) : c); },
     ligne(x, y, X, Y, c, e = 1) { const n = Math.max(Math.abs(X - x), Math.abs(Y - y), 1); for (let i = 0; i <= n; i++) for (let k = 0; k < e; k++) P.p(Math.round(mix(x, X, i / n)) + (Math.abs(X - x) < Math.abs(Y - y) ? k : 0), Math.round(mix(y, Y, i / n)) + (Math.abs(X - x) < Math.abs(Y - y) ? 0 : k), c); },
-    colle(s, x, y, pal) { s.forEach((l, j) => [...l].forEach((q, i) => { if (pal[q]) P.p(x + i, y + j, pal[q]); })); },
+    colle(s, x, y, pal, e = 1) { s.forEach((l, j) => [...l].forEach((q, i) => { if (pal[q]) P.r(x + i * e, y + j * e, e, e, pal[q]); })); },
   }; return P;
 }
 const trame = (x, y, v) => v > (B[(x & 3) + (y & 3) * 4] + .5) / 16;
@@ -93,15 +93,21 @@ const SIGNES = {
   malice: ['.....kkkkkk..', '.....kkkkkk..', '.....k....k..', '.....k....k..', '.....k....k..', '.....k....k..', '...kkk..kkk..', '..kkkk.kkkk..', '..kkkk.kkkk..', '...kk...kk...', '.............'],
   fierte: ['.............', '......o......', '......o......', '.o...ooo...o.', '.oo..ooo..oo.', '.ooo.ooo.ooo.', '.ooooooooooo.', '.orooorooroo.', '.ooooooooooo.', '..ooooooooo..', '.............'],
   retrait: ['.............', '.............', '.............', '.............', '..kk..kk..kk.', '..kk..kk..kk.', '.............', '.............', '.............', '.............', '.............'],
+  somnole: ['kkkkkk.......', '....kk.......', '...kk........', '..kk.........', '.kk..........', 'kkkkkk.......', '.......kkkkk.', '..........k..', '.........k...', '........k....', '.......kkkkk.'],
+  salut: ['......o......', '......o......', '.....ooo.....', 'ooooooooooooo', '..ooooooooo..', '...ooooooo...', '...ooooooo...', '..oooo.oooo..', '..oo.....oo..', '.o.........o.', '.............'],
   pensive: ['.............', '....yyy......', '...yyyyy.....', '...yyyyy.....', '...yyyyy.....', '....yyy......', '....kkk......', '....kkk......', '.....k.......', '.............', '.............'],
 };
 const SP = { r: rgb('#d92038'), p: rgb('#ffb0b8'), b: rgb('#4a86d8'), c: rgb('#c4e0ff'), o: rgb('#e8a020'), k: rgb('#2a2038'), y: rgb('#f8d040') };
 
+/* les gestes du repos qui ont leur bulle */
+const BULLES = { somnole: 'somnole', fredonne: 'malice', danse: 'malice', salut: 'salut', montre: 'surprise', sursaut: 'surprise', petale: 'tendresse' };
+/* les petits signes qui s'envolent de la tête, en plus de la bulle */
+const ENVOL = { joie: ['..o..', '..o..', 'ooooo', '..o..', '..o..'], tendresse: ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'], colere: ['r...r', '.r.r.', '.....', '.r.r.', 'r...r'], tristesse: ['..b..', '..b..', '.bbb.', 'bcbbb', '.bbb.'], malice: ['..kkk', '..k.k', '..k.k', 'kkk..', 'kkk..'], surprise: ['.r.', '.r.', '.r.', '...', '.r.'], fierte: ['..o..', '.ooo.', 'ooooo', '.ooo.', '..o..'], curiosite: ['kkk.', '...k', '..k.', '....', '..k.'], somnole: ['kkkk', '..k.', '.k..', 'kkkk'], fredonne: ['..yyy', '..y.y', '..y.y', 'yyy..', 'yyy..'], danse: ['..yyy', '..y.y', '..y.y', 'yyy..', 'yyy..'] };
+
 export function creerDecor(nom, w, h) {
   const F = toileP(w, h), S = SCENES[nom](F, w, h), Q = toileP(w, h), V = toileP(w, h), out = new ImageData(w, h * 2), r = hasard(21), G = Array.from({ length: 70 }, () => [r(), r(), r(), r()]);
-  let humeurs = 'neutre', depuis = 0;
-  return (t, humeur, force) => {
-    if (humeur !== humeurs) { humeurs = humeur; depuis = t; }
+  let signeAv = '', depuis = 0;
+  return (t, humeur, force, vie = null) => {
     const vent = { colere: 1, surprise: .7, joie: .5, tristesse: .05 }[humeur] ?? .25; Q.d.set(F.d); S.anime?.(Q, t, vent); V.d.fill(0);
     /* la lumière du décor suit l'humeur */
     const [a, b, c] = { tristesse: [.62, .72, .95], colere: [1.12, .66, .62], peur: [.58, .60, .82], retrait: [.74, .72, .84], joie: [1.10, 1.06, .98], tendresse: [1.10, .98, 1.0] }[humeur] || [1, 1, 1], f = force; if (f > .01 && (a !== 1 || b !== 1)) for (let i = 0; i < Q.d.length; i += 4) { Q.d[i] *= 1 + (a - 1) * f; Q.d[i + 1] *= 1 + (b - 1) * f; Q.d[i + 2] *= 1 + (c - 1) * f; }
@@ -113,8 +119,15 @@ export function creerDecor(nom, w, h) {
       else { const y = h - (y0 * h + t * (4 + v * 9)) % h, x = x0 * w + Math.sin(t * .8 + g * 9) * 6, s = Math.floor(t * 3 + g * 8) % 4; P.p(x, y, co); if (s === 1 || s === 2) { P.p(x + 1, y, co); P.p(x - 1, y, co); P.p(x, y + 1, co); P.p(x, y - 1, co); } if (s === 2 && v > .5) { P.p(x + 2, y, co); P.p(x - 2, y, co); P.p(x, y + 2, co); P.p(x, y - 2, co); } } }
     if (humeur === 'tristesse' || humeur === 'peur') for (let i = 0; i < 70 * f; i++) { const [x0, y0, v] = G[i % 70], P = i % 3 ? Q : V, x = x0 * w * 1.2 - ((t * 60 * (1 + v)) % 30), y = ((y0 * h + t * (190 + v * 90)) % (h + 12)) - 12; for (let k = 0; k < 6 + v * 5; k++) P.p(x - k * .25, y + k, S.pluie); }
     if (humeur === 'colere' && f > .2) for (let i = 0; i < 26; i++) { const g = (i + Math.floor(t * 12) * .37) / 26 * T, R = Math.hypot(w, h) * .5; for (let k = .74 + G[i][0] * .12; k < 1; k += .004) Q.p(w / 2 + Math.cos(g) * R * k, h * .45 + Math.sin(g) * R * k, i % 2 ? [255, 236, 210] : [216, 40, 50]); }
-    /* la bulle : elle saute à l'écran quand l'humeur change */
-    const s = SIGNES[humeur], e = t - depuis; if (s && f > .15 && e < 7) { const saut = Math.round(e < .3 ? 6 * Math.sin(e / .3 * Math.PI) : Math.sin(e * 3) * 1), L = 23, H = 19, x = Math.round(w * .5 + Math.min(w * .5 - 26, h * .30)) - 8, y = Math.max(4, Math.round(h * .06)) - saut + 2, bl = [250, 246, 236], bo = [38, 26, 48]; V.r(x + 1, y, L - 2, H, bo); V.r(x, y + 1, L, H - 2, bo); V.r(x + 2, y + 1, L - 4, H - 2, bl); V.r(x + 1, y + 2, L - 2, H - 4, bl); for (let k = 0; k < 6; k++) { V.r(x + 4, y + H - 1 + k, 7 - k, 1, bl); V.p(x + 3, y + H - 1 + k, bo); V.p(x + 11 - k, y + H - 1 + k, bo); } V.p(x + 4, y + H + 5, bo); V.colle(s, x + 5, y + 4, SP); }
+    const GR = Math.max(2, Math.round(h / 125));                                    /* taille des signes, en gros pixels */
+    /* un papillon, un pétale : ce que l'on suit des yeux */
+    if (vie?.nom === 'papillon') { const x = Math.round(w * (.5 + vie.pap[0] * .42)), y = Math.round(h * (.5 - vie.pap[1] * .62)), o = [1, .75, .35, .75][Math.floor(vie.t * 11) % 4], A = S.poudre[0], B = S.poudre[2]; for (const s of [-1, 1]) for (let j = -4 * GR; j < 4 * GR; j++) for (let i = 1; i < 6 * GR; i++) { const u = i / (5.5 * GR * o), v = j / (GR * (j < 0 ? 4 : 3.4)); if (u * u * .9 + (v + (j < 0 ? .25 : -.1)) ** 2 * 1.4 < 1) V.p(x + s * i, y + j - Math.round(i * .3 * o), u > .72 || Math.abs(v) > .85 ? [38, 26, 48] : j < 0 ? A : B); } V.r(x, y - 3 * GR, GR, 6 * GR, [38, 26, 48]); }
+    if (vie?.nom === 'petale') { const k = Math.min(1, vie.k * 1.5), x = Math.round(w * .5 + Math.sin(vie.t * 2.6) * 26 * (1 - k)), y = Math.round(h * (.02 + .53 * k)); for (const [i, j] of [[0, 0], [1, 0], [2, 0], [3, 0], [1, -1], [2, -1], [3, -1], [4, -1], [2, -2], [3, -2], [1, 1], [2, 1]]) V.r(x + (i - 2) * GR, y + j * GR, GR, GR, i > 2 ? [255, 120, 100] : [226, 38, 54]); }
+    /* les signes : une grande bulle, et de petits signes qui s'envolent de la tête */
+    const cle = vie && humeur === 'neutre' ? BULLES[vie.nom] : humeur, s = SIGNES[cle], nomE = vie && humeur === 'neutre' ? vie.nom : humeur, fs = vie && humeur === 'neutre' ? vie.f : f; if (nomE !== signeAv) { signeAv = nomE; depuis = t; } const e = t - depuis, vol = ENVOL[nomE];
+    if (vol && fs > .3) for (let i = 0; i < 5; i++) { const c = (e * .42 + i / 5) % 1; if (e * .42 < i / 5 - .001 && e < 2.4) continue; const cote = i % 2 ? 1 : -1, bas = nomE === 'tristesse', x = w * .5 + cote * (h * (.17 + .06 * c) + (i * 7) % 11) + Math.sin(c * 9 + i) * 4, y = h * (bas ? .30 + c * .34 : .34 - c * .30); if (c > .86 && Math.floor(t * 10) % 2) continue; V.colle(vol, Math.round(x) - 5 - 1, Math.round(y), { r: [255, 246, 236], p: [255, 246, 236], b: [255, 246, 236], c: [255, 246, 236], o: [38, 26, 48], k: [255, 246, 236], y: [38, 26, 48] }, GR); V.colle(vol, Math.round(x) - 5, Math.round(y) - 1, SP, GR); }
+    if (s && fs > .15) { const E = GR, pop = e < .32 ? .35 + 2.03 * (e / .32) * (1 - .33 * e / .32) : 1, saut = Math.round(e < .5 ? 0 : Math.abs(Math.sin(e * 3.4)) * 3), L = Math.round(18.5 * E * pop), H = Math.round(16.5 * E * pop), cx = Math.round(Math.min(w - 10 * E - 3, w * .5 + h * .36)), x = cx - (L >> 1), y = Math.max(3, Math.round(h * .045)) + Math.round(16.5 * E) - H - saut + 3, bl = [255, 251, 240], bo = [38, 26, 48], om = [214, 200, 196];
+      V.r(x + 2, y, L - 4, H, bo); V.r(x, y + 2, L, H - 4, bo); V.r(x + 1, y + 1, L - 2, H - 2, bo); V.r(x + 2, y + 2, L - 4, H - 4, bl); V.r(x + 2, y + H - 4, L - 4, 2, om); if (pop > .9) { for (let k = 0; k < 9; k++) { V.r(x + 7, y + H - 2 + k, 10 - k, 1, bl); V.r(x + 5, y + H - 2 + k, 2, 1, bo); V.r(x + 17 - k, y + H - 2 + k, 2, 1, bo); } V.r(x + 5, y + H + 7, 4, 2, bo); V.colle(s, x + ((L - 13 * E) >> 1), y + ((H - 11 * E) >> 1), SP, E); } }
     out.data.set(Q.d); out.data.set(V.d, w * h * 4); return out;
   };
 }

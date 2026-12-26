@@ -27,6 +27,23 @@ const POSES = {
   pensive:   { d: [.15, .95, 1.85, .50], g: [.12, .55, 1.15, .95], b: [-.03, .06, .18] },
 };
 
+/* les gestes du repos (voir vie.js) : k = avancement, t = secondes ; tour = pirouette, marche = pas sur place */
+const LOIN = [.20, .05, .25, .10], GESTES = {
+  baille: () => ({ d: [.15, .95, 1.90, .62], g: [2.55, 0, .35, 0], b: [-.10, 0, 0] }),
+  etire: (k, t) => ({ d: [2.80, 0, .12, -.05], g: [2.80, 0, .12, -.05], b: [-.12, .07 * Math.sin(t * 2.2), 0] }),
+  fredonne: (k, t) => ({ d: [.40, -.45, .20, .55], g: [.40, -.45, .20, .55], b: [0, .09 * Math.sin(t * 3.1), .16 * Math.sin(t * 1.55)] }),
+  salue: (k, t) => ({ d: LOIN, g: [2.25, .25, .20, -.35 + .50 * Math.sin(t * 11)], b: [0, .05, .10] }),
+  danse: (k, t) => ({ d: [1.45 + .2 * Math.sin(t * 3), 0, .15, -.15], g: [1.45 - .2 * Math.sin(t * 3), 0, .15, -.15], b: [0, .05 * Math.sin(t * 3), 0], tour: Math.PI * 4 * lisse(.10, .88, k), saut: .35 }),
+  papillon: (k, t, v) => { const x = v.pap[0], p = lisse(-.7, -.2, x) * (1 - lisse(.5, 1, x)); return { d: x < 0 ? [mix(.2, .75, p), mix(.05, 1.75, p), .25, 0] : LOIN, g: x >= 0 ? [mix(.2, .75, p), mix(.05, 1.75, p), .25, 0] : LOIN, b: [.05, 0, x * .45] }; },
+  montre: k => k < .18 ? { d: LOIN, g: LOIN, b: [0, 0, -.35] } : { d: [.18, .95, 2.05, .45], g: [.18, .95, 2.05, .45], b: [-.06, 0, -.20], saut: k < .6 ? .5 : 0 },
+  petale: (k, t) => ({ d: [.12, mix(1.9, 1.0, lisse(.2, .7, k)), .55, .65], g: [.12, mix(1.9, 1.0, lisse(.2, .7, k)), .55, .65], b: [mix(-.08, .06, k), 0, 0] }),
+  salut: () => ({ long: 1.42, d: [1.55, .42, 0, -2.12], g: [.05, 0, .06, .02], b: [-.08, 0, 0] }),
+  marche: (k, t) => ({ d: [.12, .60 * Math.sin(t * 5.5), .45, .05], g: [.12, -.60 * Math.sin(t * 5.5), .45, .05], b: [-.05, 0, 0], marche: 1 }),
+  regarde: (k, t) => ({ d: LOIN, g: LOIN, b: [.03, 0, .30 * Math.sin(t * 1.5 - .5)] }),
+  somnole: (k, t) => ({ d: [.06, .28, .40, .30], g: [.06, .28, .40, .30], b: [.10 + .02 * Math.sin(t * 1.2), .05 * Math.sin(t * .5), 0] }),
+  sursaut: () => ({ d: [1.15, .25, .85, -.60], g: [1.15, .25, .85, -.60], b: [-.10, 0, 0], saut: .8 }),
+};
+
 /* ---------- le modèle ---------- */
 const ligne = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 const HT = 2.40, RT = .66;                                                         /* hauteur et rayon de la tête */
@@ -176,19 +193,19 @@ export async function creerFigurine(toile, entite, { dprMax = () => 2 } = {}) {
   const fO = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fO); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tO, 0); gl.drawBuffers([gl.NONE]);
   const L = nz(S.L), z = L, x = nz(cross([0, 1, 0], z)), y = cross(z, x), CO = [0, 1.5, 0], e = 2.1, pr = 4, MS = new Float32Array([x[0] / e, y[0] / e, -z[0] / pr, 0, x[1] / e, y[1] / e, -z[1] / pr, 0, x[2] / e, y[2] / e, -z[2] / pr, 0, -dot(x, CO) / e, -dot(y, CO) / e, dot(z, CO) / pr, 1]);
   const tF = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tF); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
-  let W = 0, H = 0, PX = 2, w = 0, h = 0, decor = null, tDecor = 9, nPose = 0; const pose = [...POSES.neutre.d, ...POSES.neutre.g, ...POSES.neutre.b], vit = pose.map(() => 0), bal = [0, 0, 0], vb = [0, 0, 0]; let tAv = [0, 0], saut = 0, tape = 0, trem = 0, depuis = 9, humAv = '';
+  let W = 0, H = 0, PX = 2, w = 0, h = 0, decor = null, tDecor = 9, nPose = 0; const pose = [...POSES.neutre.d, ...POSES.neutre.g, ...POSES.neutre.b], vit = pose.map(() => 0), bal = [0, 0, 0], vb = [0, 0, 0]; let tAv = [0, 0], saut = 0, tape = 0, trem = 0, depuis = 9, humAv = '', pas = 0, allonge = 1;
   const cadre = () => { const d = Math.min(devicePixelRatio || 1, dprMax()), a = Math.round(toile.clientWidth * d), b = Math.round(toile.clientHeight * d); if (!a || !b || (a === W && b === H)) return; W = toile.width = a; H = toile.height = b; PX = Math.max(1, Math.round(Math.min(a, b * 1.15) / 330)); w = Math.ceil(W / PX); h = Math.ceil(H / PX); decor = creerDecor(nom, w, h); tDecor = 9; };
   const lie = (u, n, i, t) => { if (!u[n]) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[n], i); };
   return {
-    dessiner(m, dt, humeur = 'neutre', force = 0) {
-      cadre(); if (!W) return; dt = Math.min(dt, .1); const Q = POSES[humeur] || POSES.neutre, N0 = POSES.neutre, f = humeur === 'neutre' ? 0 : borne(force * 1.25), t = m.t; if (humeur !== humAv) { humAv = humeur; depuis = 0; } depuis += dt;
+    dessiner(m, dt, humeur = 'neutre', force = 0, vie = null) {
+      cadre(); if (!W) return; dt = Math.min(dt, .1); const N0 = POSES.neutre, gs = vie && humeur === 'neutre' && GESTES[vie.nom], Q = gs ? gs(vie.k, vie.t, vie) : POSES[humeur] || N0, f = gs ? vie.f : humeur === 'neutre' ? 0 : borne(force * 1.25), t = m.t; pas += ((gs && Q.marche || 0) * f - pas) * (1 - Math.exp(-dt * 6)); allonge += (1 + ((gs && Q.long || 1) - 1) * f - allonge) * (1 - Math.exp(-dt * 8)); if (humeur !== humAv) { humAv = humeur; depuis = 0; } depuis += dt;
       /* le corps va vers la pose, avec un ressort un peu élastique */
       const but = [...Q.d.map((v, i) => mix(N0.d[i], v, f)), ...Q.g.map((v, i) => mix(N0.g[i], v, f)), ...Q.b.map(v => v * f)]; for (let r = dt; r > 0; r -= .008) { const p = Math.min(r, .008); for (let i = 0; i < but.length; i++) { vit[i] += (62 * (but[i] - pose[i]) - 10.5 * vit[i]) * p; pose[i] += vit[i] * p; } }
       const k = 1 - Math.exp(-dt * 5); saut += ((Q.saut || 0) * f * (humeur === 'surprise' ? Math.exp(-depuis * 2.2) : 1) - saut) * k; tape += ((Q.tape || 0) * f - tape) * k; trem += ((Q.tremble || 0) * f - trem) * k;
       const rythme = t * 5.2, bond = Math.abs(Math.sin(rythme)) * .13 * saut, ecrase = 1 - .045 * saut * Math.cos(rythme * 2) + .010 * m.souffle, agite = Math.sin(rythme) * saut, tt = Math.sin(t * 43) * .012 * trem;
-      const [de, da, dp, di, ge, ga, gp, gi, bx, bz, by] = pose, lac = Math.sin(t * .9) * .015, corps = chaine(tr(tt, bond, 0), ry(by + m.tourne * .35 + lac * 2), rz(bz + lac), new Float32Array([1, 0, 0, 0, 0, ecrase, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])), haut = chaine(corps, tr(0, 1.35, 0), rx(bx), tr(0, -1.35, 0));
+      const [de, da, dp, di, ge, ga, gp, gi, bx, bz, by] = pose, lac = Math.sin(t * .9) * .015, corps = chaine(tr(tt, bond, 0), ry(by + (Q.tour || 0) + m.tourne * .35 + lac * 2), rz(bz + lac), new Float32Array([1, 0, 0, 0, 0, ecrase, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])), haut = chaine(corps, tr(0, 1.35, 0), rx(bx), tr(0, -1.35, 0));
       const tete = chaine(haut, tr(0, 1.88, 0), ry(m.tourne * 1.1 - by * .45), rz(-m.penche * 1.25 - agite * .05), rx(m.hoche * 1.2), tr(0, HT - 1.88, 0)), M = { corps: haut, tete };
-      for (const [s, E, Av, Pl, In, c] of [[-1, de, da, dp, di, 'D'], [1, ge, ga, gp, gi, 'G']]) { const ep = chaine(haut, tr(s * .285, 1.68, 0), rz(s * (E + agite * .22 * s + .02 * m.souffle)), rx(-Av)); M['bras' + c] = ep; M['avant' + c] = chaine(ep, tr(0, -.34, 0), rz(-s * In), rx(-Pl)); const pied = s < 0 ? Math.max(0, Math.sin(t * 9)) * tape : 0; M['jambe' + c] = chaine(corps, tr(s * .135, .0, 0), rx(-pied * .35), tr(0, pied * .06, 0)); }
+      for (const [s, E, Av, Pl, In, c] of [[-1, de, da, dp, di, 'D'], [1, ge, ga, gp, gi, 'G']]) { const al = s < 0 ? allonge : 1, ech = new Float32Array([1, 0, 0, 0, 0, al, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), nu = chaine(haut, tr(s * .285, 1.68, 0), rz(s * (E + agite * .22 * s + .02 * m.souffle)), rx(-Av)), ep = mul(nu, ech); M['bras' + c] = ep; M['avant' + c] = chaine(nu, tr(0, -.34 * al, 0), rz(-s * In), rx(-Pl), ech); const pied = s < 0 ? Math.max(0, Math.sin(t * 9)) * tape : 0, leve = pas ? Math.max(0, Math.sin((vie?.t || 0) * 5.5) * s) * pas : 0; M['jambe' + c] = chaine(corps, tr(s * .135, .0, 0), tr(0, .85, 0), rx(-leve * .75), tr(0, -.85, 0), rx(-pied * .35), tr(0, pied * .06, 0)); }
       /* les cheveux ont de l'inertie */
       const mv = [-(m.tourne - tAv[0]) * 5 - agite * .10, -bond * .9 + (saut > .05 ? .06 : 0), m.hoche * .3]; tAv = [m.tourne, m.hoche]; for (let i = 0; i < 3; i++) { vb[i] += (50 * (mv[i] - bal[i]) - 7 * vb[i]) * Math.min(dt, .03); bal[i] += vb[i] * Math.min(dt, .03); } const ps = m.penche * 1.25; const B = [borne(bal[0], -.25, .25) - Math.sin(-ps) * .25, borne(bal[1], -.2, .2), borne(bal[2], -.2, .2)];
       /* la caméra : du haut de la bulle au socle */
@@ -197,7 +214,7 @@ export async function creerFigurine(toile, entite, { dprMax = () => 2 } = {}) {
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.bindFramebuffer(gl.FRAMEBUFFER, fO); gl.viewport(0, 0, NO, NO); gl.clear(gl.DEPTH_BUFFER_BIT); let u = commun(pN, MS, 0); for (const o of OS) { os(u, o); trace(O[o]); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       /* le décor reste en gros pixels, à douze images par seconde */
-      tDecor += dt; if (tDecor > 1 / 12) { tDecor = 0; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tF); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, decor(t, humeur, force)); }
+      tDecor += dt; if (tDecor > 1 / 12) { tDecor = 0; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tF); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, decor(t, humeur, force, vie)); }
       const fond = b => { gl.useProgram(pF.p); lie(pF.u, 'uI', 2, tF); gl.uniform1i(pF.u.uP, PX); gl.uniform1i(pF.u.uB, b); gl.uniform2i(pF.u.uN, w, h); gl.disable(gl.DEPTH_TEST); trace(oE); gl.enable(gl.DEPTH_TEST); }; fond(0);
       u = commun(pS, VP, 0); gl.uniformMatrix4fv(u.uM, false, tr(0, 0, 0)); gl.uniform3f(u.uBal, 0, 0, 0); lie(u, 'uOmbre', 1, tO); const so = { alice: ['#1d2248', '#e8ecf6', '#efc660', 0], elise: ['#2a0d1c', '#c8202e', '#f2c35c', 1], gloria: ['#191722', '#c98f2c', '#efc258', 2] }[nom]; gl.uniform3fv(u.uA, hex(so[0])); gl.uniform3fv(u.uB, hex(so[1])); gl.uniform3fv(u.uC, hex(so[2])); gl.uniform1i(u.uG, so[3]); gl.uniform3fv(u.uOmb, S.ombre); gl.uniform3fv(u.uRim, S.rim); trace(oS);
       u = commun(pE, VP, 2.1 * Math.max(1, H / 620) / H * 2); gl.uniform3fv(u.uEncre, hex(S.encre)); for (const o of OS) { os(u, o); trace(O[o]); } gl.uniformMatrix4fv(u.uM, false, tr(0, 0, 0)); trace(oS);
