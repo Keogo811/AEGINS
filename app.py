@@ -1,6 +1,6 @@
 from flask import Flask, render_template, request, jsonify, Response
 import config
-from core import memoire, entite, llm, stats, benchmark
+from core import memoire, entite, llm, stats, benchmark, humeur
 
 app = Flask(__name__)
 
@@ -32,6 +32,7 @@ def accueil():
         entite=config.ENTITE,
         nom_entite=noms.get(config.ENTITE, config.ENTITE.replace("_", " ").title()),
         entites=actives,
+        naissance=stats._lire_registre().get(config.ENTITE, {}).get("naissance", ""),
     )
 
 
@@ -63,7 +64,8 @@ def parler():
     return jsonify({
         "reponse": texte,
         "pensee": pensee.strip() if pensee else "",
-        "importance": importance
+        "importance": importance,
+        "humeurs": humeur.lire(texte),   # ce que l'avatar joue, phrase par phrase
     })
 
 
