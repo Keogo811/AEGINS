@@ -19,9 +19,9 @@ le cerveau actif est Groq : le RAG utilise toujours Ollama.
 
 1. Vérifier que PC et téléphone sont sur la même box (téléphone en WiFi, pas en 4G).
 2. Sur le PC, dans PowerShell : `ipconfig`
-3. Repérer la ligne **Adresse IPv4** de la carte connectée. Ex : `192.168.1.92`
+3. Repérer la ligne **Adresse IPv4** de la carte connectée. Ex : `192.168.1.XX`
 4. Lancer le serveur : `python app.py`
-5. Sur le téléphone, ouvrir : `http://[IP]:5000` (ex : `http://192.168.1.92:5000`)
+5. Sur le téléphone, ouvrir : `http://[IP]:5000` (ex : `http://192.168.1.XX:5000`)
 
 Si Windows demande l'autorisation, accepter sur **réseaux privés uniquement**.
 L'authentification est la même que sur le PC. En HTTP, le mot de passe
@@ -66,5 +66,4 @@ python aegins.py benchmark alice elise   benchmark de distinction
 
 ## Polices
 
-Cinzel (titres) + EB Garamond (texte), chargées depuis Google Fonts.
-Nécessite internet la première fois, puis mise en cache.
+IM Fell (titres) + Gelasio (texte), rangées dans `static/polices/`. Pas besoin d'internet.

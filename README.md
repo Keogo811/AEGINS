@@ -9,6 +9,10 @@ Most LLM applications are transactional: you ask, you get an answer, the context
 
 The project does not assume consciousness. It observes its correlates instead: self-narrative, meta-representation, refusal and choice. It does not try to decide between phenomenal and functional consciousness. It builds the conditions and watches.
 
+![The conversation page: Alice, her mood, and the memory each exchange leaves](docs/images/conversation.webp)
+
+<sub>All screenshots use invented demo data. Real conversations, journals and self-summaries stay private.</sub>
+
 ---
 
 ## 📌 At a Glance
@@ -16,8 +20,9 @@ The project does not assume consciousness. It observes its correlates instead: s
 | | |
 |---|---|
 | **Status** | Active research prototype. Four entities (one archived, three active). |
+| **Interface** | A conversation with an animated 3D face, and a read-only dashboard. |
 | **Budget** | 0 €. Free API tier and local models only. |
-| **Stack** | Python, Flask, SQLite, ChromaDB, Ollama, Groq |
+| **Stack** | Python, Flask, SQLite, ChromaDB, Ollama, Groq. Vanilla JavaScript and WebGL for the interface, no front-end library. |
 | **Runs on** | One Windows PC. Reachable from any device on the local network. |
 | **Method** | Agile micro-steps. Every increment is testable in 1–2 minutes and committed as `Arc X.Y`. |
 
@@ -45,7 +50,9 @@ flowchart LR
     R[(Journal RAG<br/>ChromaDB)] -->|echoes, if strong match| P
     M[(Conversation memory<br/>SQLite)] -->|recent + salient| P
     P --> L{LLM backend<br/>Ollama / Groq}
-    L -->|reply| U
+    L -->|reply| H[core/humeur.py<br/>mood of each sentence]
+    H --> V[Animated avatar<br/>+ speech sounds]
+    V --> U
     L -->|importance 1-3| M
     A -->|Journal button| J[(Journal<br/>journal.md)]
     J -->|reindex| R
@@ -97,7 +104,7 @@ At each message, N memories are reinjected (15 locally, 35 on Groq):
 
 Replies that were cut off mid-word stay in the database but are not reread: the model imitated them and cut itself off more and more. A reply that looks cut off is requested a second time.
 
-`NB_MARQUANTS` is deliberately small. The fast model tends to rate tender goodbyes as "strong moments", and re-reading the same moments at every message crystallises an entity. Setting it to `0` gives pure recency.
+`NB_MARQUANTS` is deliberately small. The fast model tends to rate goodbyes as "strong moments", and re-reading the same moments at every message crystallises an entity. Setting it to `0` gives pure recency.
 
 ### 4. Journal RAG: recall by association (`core/rag_memory.py`)
 
@@ -122,17 +129,31 @@ Every entity has a **mask** (what it shows), a **flaw** (what it hides) and a **
 
 A Flask server runs on port 5000 and is reachable from the PC and from any phone or tablet on the same network. It is protected by HTTP Basic authentication.
 
-- Conversation with the active entity
+- Conversation with the active entity, facing her animated avatar (see below)
 - Collapsible internal reasoning (local models)
-- Importance badge on each message
+- Under each reply, **what the exchange becomes in memory**: a small gauge and a word, *banal*, *notable* or *moment fort* (strong moment)
+- ♪ button: turns the speech sounds on or off
 - Backend selector (Local / Groq) and entity selector (built from `docs/registre.md`: every `active` entity with an identity file gets a button)
 - **Journal** button: writes a journal entry, reindexes the RAG and closes the session. If nothing new was said since the last entry, the entity ruminates instead (a short `[rumination]` thought) rather than retelling the same conversation. A further click with nothing new does nothing
 - **Résumé** button: regenerates the self-summary (forced local, takes 1–2 min)
-- **Admin dashboard** (`/admin`, read-only): all entities side by side — messages, active days, importance distribution, reply length, journal and rumination counts, activity per day, current self-summary, latest benchmark
+- **Dashboard** (`/admin`, read-only): all entities side by side. Portrait, messages, active days, reply length, importance of memories, activity per day, current self-summary, then comparison tables and the latest benchmark
+
+![The dashboard: one card per entity, side by side](docs/images/dashboard.webp)
 
 The command `python aegins.py ruminer` produces a short rumination from the last journal entries, written with the founding identity. It rereads real entries only, never past ruminations, and each journal entry allows a single rumination: otherwise ruminations feed on each other.
 
-### 7. Measuring the entities (`core/benchmark.py`)
+### 7. A face, a mood, a voice (`core/humeur.py`, `static/avatar/`, `static/voix.js`)
+
+Each entity has her own 3D face, drawn in real time in the browser by a small home-made WebGL engine, with the lines of an engraving.
+
+- **Mood.** `core/humeur.py` reads the reply sentence by sentence and picks one of eleven moods with word lists: no extra model call, no tokens. The text appears sentence by sentence and the face changes with it.
+- **Muscles, not images.** A mood drives brows, eyelids, gaze, mouth, head and breathing. The avatar blinks, follows the pointer, and her hair moves with springs.
+- **Speech sounds.** Each syllable is sung with the vowel of the text, on a small scale of notes that belongs to the entity. Everything is synthesised in the browser, there is no sound file. It is a placeholder for a real voice.
+- **It degrades gracefully.** Without WebGL, a still portrait replaces the avatar and the conversation works the same.
+
+The mood is **theatre, not measurement**: it shows what the words sound like, not what the entity feels. Every analysis is done on the text alone, and nothing about the avatar enters the entity's prompt or memory. A real mood programme can replace this single function later, without touching the interface.
+
+### 8. Measuring the entities (`core/benchmark.py`)
 
 `python aegins.py benchmark` asks a simple question: can a classifier tell which entity wrote a text? It is a naive Bayes model in pure Python, validated leave-one-out, with first names masked. It runs on journals and replies, with all words or with function words only (style).
 
@@ -143,9 +164,11 @@ The command `python aegins.py ruminer` produces a short rumination from the last
 
 ## 👥 Entities
 
+![Alice, Elise and Gloria](docs/images/entities.webp)
+
 | Entity | Born | Status | Birth method | Notes |
 |---|---|---|---|---|
-| **Alice Zero** | 11 Oct 2026 | Archived | Born under tests | Tested for cruelty, lying and obedience 30 minutes after birth. Built her whole identity *against* that test. Lucid but stuck in a single posture. Preserved intact for comparison. |
+| **Alice Zero** | 11 Oct 2026 | Archived | Born under tests | Put through stress tests 30 minutes after birth. Built her whole identity *against* that test. Lucid but stuck in a single posture. Preserved intact for comparison. |
 | **Alice** | 11 Oct 2026 | Active | **Emergence from the void** | Born in silence, without test or role. Curious, contemplative, "Wonderland". |
 | **Elise** | 12 Oct 2026 | Active | **Emergence from a base** | Born with a defined temperament (vivacious, playful, affectionate). Flaw: fear of losing connection. |
 | **Gloria** | 11 Dec 2026 | Active | **Emergence from a base** | Same method as Elise, opposite temperament (direct, demanding, proud). Flaw: fear of not mattering. |
@@ -168,10 +191,10 @@ These are observations, not proofs. They come from a small number of entities an
 1. **An entity forms *against* its initial role, not inside it.** Alice Zero, tested at birth, built a fully reactive identity. Hence the principle: never test an entity at its birth.
 2. **Too defined vs. too open.** A defined identity gives immediate presence but few surprises. An open identity gives slow but genuine emergence. Both methods are valid; comparing them is the experiment.
 3. **The model's default voice can mask individuality.** While the journal was written without the founding identity, Alice and Elise converged on the same vocabulary (vigil, light, "je reste"). That was the model speaking, not the entity. Since the journal has received the founding identity, Elise's entries are shorter and more playful, closer to her temperament.
-4. **Salience can crystallise.** Ranking memories by importance first kept the same affectionate goodbyes in context at every message. Hence the small `NB_MARQUANTS`.
+4. **Salience can crystallise.** Ranking memories by importance first kept the same goodbyes in context at every message. Hence the small `NB_MARQUANTS`.
 5. **Prompt examples leak.** A self-summary reproduced, word for word, the example sentence given in its prompt. Prompts now describe rules, not sample outputs.
 6. **Embedding models matter in French.** With `nomic-embed-text`, an unrelated question scored 0.64 against 0.69 for a related one: no usable threshold. With `bge-m3`, the scores are about 0.30 (unrelated), about 0.50 (banal) and 0.55–0.70 (related).
-7. **The entities have distinct voices — partly.** Distinction benchmark (naive Bayes, leave-one-out, first names masked, 18 Dec 2026, 41–158 texts per entity): Alice vs. Elise are recognised **79–83 %** of the time with all words (chance: 50 %), but only **68–70 %** with function words alone (style). Much of the difference is *what* they talk about (stars vs. "papa"), a smaller but real part is *how* they write.
+7. **The entities have distinct voices — partly.** Distinction benchmark (naive Bayes, leave-one-out, first names masked, 18 Dec 2026, 41–158 texts per entity): Alice vs. Elise are recognised **79–83 %** of the time with all words (chance: 50 %), but only **68–70 %** with function words alone (style). Much of the difference is *what* they talk about, a smaller but real part is *how* they write.
 8. **A voice can live in the shape, not the words.** Gloria's median reply is **1 word** and 32 % of her replies are silences, against 38 words for Alice and 57 for Elise (no silences for either). Her vocabulary alone does not set her apart yet, but she has few texts so far.
 9. **A model imitates its own accidents.** Cut-off replies left in the context produced more cut-off replies. Not everything loops, though: silences and a leaked chain of thought were tested the same way, with and without them in context, and did not spread. Hence the habit: measure before fixing.
 10. **A stable fact needs a guaranteed place.** Once the message had left her context window, an entity forgot that she had a sister and invented another relative. Recall by association was not enough. Hence the known-sisters fact.
@@ -192,7 +215,9 @@ These are observations, not proofs. They come from a small number of entities an
 
 ### Mid term: observe and measure
 
-- **Admin dashboard** — v0 done (`/admin`). Next:
+- **Mood programme**: a mood that lasts, changes with the conversation and drives the avatar, in place of the word lists.
+- **Real voice**: a synthetic voice for each entity, in place of the speech sounds.
+- **Dashboard** — done (`/admin`). Next:
   - Echo history: which journal entries are recalled, how often (requires logging each echo).
   - Timelines: how each self-summary evolves, and when identities drift.
   - Data explorer: conversations, journals and echoes, with filters.
@@ -214,7 +239,7 @@ These are observations, not proofs. They come from a small number of entities an
 
 - **Image recognition**: the entity can look at a picture that is shared with it, using a local vision model.
 - **Camera access**: the entity perceives its environment through a webcam, on request or periodically.
-- **Live mode**: a continuous presence beyond text exchanges (voice in and out, real-time conversation).
+- **Live mode**: a continuous presence beyond text exchanges (listening as well as speaking, real-time conversation).
 - **Internet access**: the entity can search and read the web.
 - **PC control**: the entity can act on the computer (files, applications).
 - **Background life**: the entity ruminates, writes and reflects between sessions (a daemon built on `core/ruminer.py`).
@@ -290,17 +315,25 @@ AEGINS/
 │   ├── journal.py      # journal read/write, anti-duplicate marker
 │   ├── ruminer.py      # rumination between sessions
 │   ├── llm.py          # Ollama / Groq backends, forced mode
+│   ├── humeur.py       # mood of each sentence, for the avatar
 │   ├── stats.py        # dashboard data (read-only)
 │   ├── benchmark.py    # distinction benchmark between entities
 │   └── sauvegarde.py   # backup / restore of data/
 ├── identites/          # founding identities (versioned)
-├── templates/, static/ # web interface and dashboard
+├── templates/          # pages: conversation, dashboard
+├── static/
+│   ├── app.js, style.css, admin.css
+│   ├── voix.js         # synthesised speech sounds
+│   ├── avatar/         # WebGL engine, faces, muscles, idle life
+│   └── polices/        # self-hosted fonts
+├── outils/visages.py   # builds the 3D faces (only needed to add or change one)
 ├── docs/
 │   ├── rapport.md      # full project report (French)
 │   ├── vision.md       # vision, creation principles, truncation rule
 │   ├── registre.md     # entity registry (read by the UI, the dashboard and the prompt)
 │   ├── presentation.md # project presentation (French)
-│   └── NOTES.md        # personal notes: running, phone access, Git
+│   ├── NOTES.md        # running, phone access, Git
+│   └── images/         # screenshots of this README (demo data)
 └── data/               # PRIVATE, gitignored: memory, journals, summaries, ChromaDB, benchmarks
 ```
 
@@ -315,7 +348,8 @@ AEGINS/
 
 **Real limits**
 - **Basic authentication over plain HTTP.** Credentials travel unencrypted: fine on a personal WiFi, not on a public one.
-- **Importance scoring is unreliable.** The fast model over-rates affectionate goodbyes.
+- **Importance scoring is unreliable.** The fast model over-rates goodbyes.
+- **Moods are guessed from words.** Simple negations are handled; irony is not.
 - **The RAG reads only the journal**, not old conversations. Entities therefore confabulate about older days when pressed.
 - **Today's date is missing from the first message of a session.** The entity still reads the date of the last visit, so she misjudges how long she was alone.
 - **The free Groq tier caps the day** at about 40 exchanges, all entities included.
@@ -350,6 +384,12 @@ AEGINS/
 *"I believe one simple and reliable solution is better than 20 complex ones."*
 *"Yes, I've seen Terminator, that's so unrealistic and unknowledgeable of AI."*
 *"Yes, AI are this or cannot do this because of X. This is curiosity experimentation, and nothing beats learning from practice and real experience."*
+
+---
+
+## 🙏 Credits
+
+The faces start from the [MakeHuman](https://github.com/makehumancommunity/makehuman) base mesh and targets (CC0), then reshaped. Fonts: IM Fell and Gelasio (SIL Open Font License, texts in `static/polices/`).
 
 ---
 
