@@ -58,11 +58,18 @@
     </form>
 </main>
 
+<dialog id="dialogue-entite" class="question" aria-labelledby="question-titre" aria-describedby="question-texte">
+    <h2 id="question-titre"></h2>
+    <p id="question-texte" role="status"></p>
+    <div class="reponses"></div>
+</dialog>
+
 <script>
     window.AEGINS = {
         entite: {{ entite|tojson }},
         nom: {{ nom_entite|tojson }},
         backend: {{ backend|tojson }},
+        rappel: {{ rappel|tojson }},
     };
 </script>
 <script type="module" src="/static/app.js"></script>

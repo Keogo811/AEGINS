@@ -3,7 +3,7 @@ import { monter, MOTS } from './avatar/avatar.js';
 import { creerVoix, syllabes } from './voix.js';
 import { menuApparence } from './apparence.js';
 
-const { entite, nom, backend } = window.AEGINS, racine = document.documentElement, $ = id => document.getElementById(id);
+const { entite, nom, backend, rappel } = window.AEGINS, racine = document.documentElement, $ = id => document.getElementById(id);
 const conv = $('conversation'), saisie = $('saisie'), lent = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -77,7 +77,8 @@ $('formulaire').addEventListener('submit', async e => {
   e.preventDefault(); const msg = saisie.value.trim(); if (!msg) return; saisie.value = ''; passer?.(); voix.ouvrir();
   bloc('toi', 'Toi', msg); const attente = bloc('alice', nom, 'réfléchit…'); attente.classList.add('attente'); humeur('pensive', 1);
   try {
-    const r = await fetch('/parler', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg }) });
+    const r = await fetch('/parler', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, entite }) });
+    if (r.status === 409 || r.status === 503) throw Error((await r.json()).erreur);
     if (!r.ok) throw Error(r.status === 500 ? 'Le modèle n’a pas répondu (limite de tokens Groq atteinte ?). Le détail est dans la console du serveur.' : `Erreur ${r.status}`);
     const data = await r.json(); attente.remove(); if (data.pensee) blocPensee(data.pensee);
     souvenir(await dire(data), data.importance);
@@ -88,7 +89,7 @@ $('formulaire').addEventListener('submit', async e => {
 async function geste(bouton, url, attente) {
   const texte = bouton.textContent; bouton.disabled = true; bouton.textContent = attente; humeur('pensive', 1);
   try {
-    const data = await (await fetch(url, { method: 'POST' })).json(), m = data.message || (data.ok ? 'OK' : 'Erreur');
+    const data = await envoyer(url, { entite }), m = data.message || (data.ok ? 'OK' : 'Erreur');
     annoncer(presente() ? m.replace('Ta fille', nom) : m, 7000);
   } catch (err) { annoncer('Erreur : le serveur ne répond pas.'); }
   bouton.textContent = texte; bouton.disabled = false; humeur('neutre', 0);
@@ -105,4 +106,46 @@ function groupe(selecteur, actif, action) {
   B.forEach(b => b.addEventListener('click', async () => { B.forEach(x => { x.disabled = true; }); try { const v = await action(Object.values(b.dataset)[0]); if (v) maj(v); } catch (err) { annoncer('Erreur réseau.', 6000); } finally { B.forEach(x => { x.disabled = false; }); } }));
 }
 groupe('.cerveau-bouton', backend, async v => { const d = await envoyer('/basculer', { backend: v }); if (d.ok) return d.backend; annoncer('Erreur : ' + d.erreur, 6000); });
-groupe('.entite-bouton', entite, async v => { if (v === entite) return; const d = await envoyer('/basculer-entite', { entite: v }); annoncer(d.ok ? d.message : 'Erreur : ' + (d.erreur || 'inconnue')); });
+
+/* ---------- changer d'entité ---------- */
+/* Une question, des boutons [texte, action, principal]. L'action rend un texte si la question doit rester ouverte.
+   Annuler vient en dernier et prend le focus : un appui involontaire sur Entrée ne change rien. */
+const question = $('dialogue-entite'); let enAction = false;
+question.addEventListener('cancel', e => { if (enAction) e.preventDefault(); });
+function demander(titre, texte, boutons) {
+  $('question-titre').textContent = titre; $('question-texte').textContent = texte;
+  const B = boutons.map(([mot, action, principal]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = mot; if (principal) b.className = 'principal';
+    b.addEventListener('click', async () => {
+      if (!action) return question.close(); let suite; enAction = true; B.forEach(x => { x.disabled = true; });
+      try { suite = await action(); } catch (err) { suite = 'Le serveur ne répond pas. Regarde le terminal.'; }
+      enAction = false; if (!suite) return question.close(); $('question-texte').textContent = suite; B.forEach(x => { x.disabled = false; });
+    }); return b;
+  });
+  question.querySelector('.reponses').replaceChildren(...B); if (!question.open) question.showModal(); B.at(-1).focus();
+}
+const etape = t => { $('question-texte').textContent = t; };
+async function ecrireJournal() {
+  etape(`${nom} écrit son journal…`); humeur('pensive', 1); const d = await envoyer('/terminer', { entite }).finally(() => humeur('neutre', 0));
+  return d.ok ? '' : `Le journal n'a pas été écrit. ${(d.message || '').slice(0, 220)}`;
+}
+/* le serveur se relance avec l'autre entité ; la page attend qu'il réponde, puis se recharge */
+async function partirVers(cle, prenom) {
+  const d = await envoyer('/basculer-entite', { entite: cle }); if (!d.ok) return `Changement impossible : ${d.erreur || 'erreur inconnue'}`;
+  etape(`${prenom} arrive…`);
+  for (let i = 0; i < 180; i++) { await pause(500); try { if ((await (await fetch('/etat')).json()).entite === cle) { location.reload(); return new Promise(() => {}); } } catch (e) { /* il redémarre */ } }
+  return 'Le serveur ne revient pas. Regarde le terminal, puis relance python app.py.';
+}
+groupe('.entite-bouton', entite, async cle => {
+  if (cle === entite) return;
+  const prenom = document.querySelector(`.entite-bouton[data-entite="${cle}"]`).textContent, etat = await (await fetch('/etat')).json(), partir = () => partirVers(cle, prenom);
+  if (etat.entite === cle) { location.reload(); return; }
+  if (etat.occupe) { annoncer(`${nom} est en train d'écrire. Attends qu'elle ait fini pour changer.`, 7000); return; }
+  if (etat.a_raconter && etat.entite === entite) demander(`Passer à ${prenom} ?`, `${nom} n'a pas encore écrit son journal sur votre conversation.`, [['Journal, puis changer', async () => await ecrireJournal() || partir(), true], ['Changer sans journal', partir], ['Annuler']]);
+  else demander(`Passer à ${prenom} ?`, 'Le serveur redémarre, ça prend quelques secondes.', [['Oui', partir, true], ['Annuler']]);
+});
+
+/* un journal oublié la dernière fois (Ctrl+C, fenêtre fermée…) : on le propose avant de reparler */
+const vu = `${entite} ${rappel}`; let dejaVu = false; try { dejaVu = sessionStorage.getItem('aegins-rappel') === vu; } catch (e) { /* navigation privée */ }
+if (rappel && !dejaVu) demander('Un journal oublié', `${nom} n'a pas raconté votre dernière conversation dans son journal.`, [['L’écrire maintenant', async () => { const e = await ecrireJournal(); if (!e) annoncer(`${nom} a écrit dans son journal.`, 7000); return e; }, true], ['Plus tard']]);
+question.addEventListener('close', () => { if (rappel) try { sessionStorage.setItem('aegins-rappel', vu); } catch (e) { /* navigation privée */ } if (innerWidth > 860) saisie.focus(); });

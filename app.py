@@ -1,3 +1,14 @@
+import os
+import sys
+from datetime import datetime
+from functools import wraps
+
+from core import relance
+
+# Le programme lancé à la main ne fait que garder le serveur (voir core/relance.py).
+if __name__ == "__main__" and relance.est_gardien():
+    sys.exit(relance.garder(__file__))
+
 from flask import Flask, render_template, request, jsonify, Response
 import config
 from core import memoire, entite, llm, stats, benchmark, humeur
@@ -18,6 +29,33 @@ def verifier_auth():
 
 memoire.initialiser()
 
+# Au lancement : reste-t-il une conversation passée absente du journal ?
+# On retient le dernier souvenir : dès qu'on reparle, le rappel n'a plus lieu d'être.
+DEPART = datetime.now().isoformat()
+OUBLI = memoire.dernier_id() if entite.a_raconter() else 0
+
+OCCUPE = "une réponse, un journal ou un résumé est en train de s'écrire. Réessaie dans un instant."
+
+
+def ecriture(route):
+    """Pour les routes qui écrivent dans la mémoire de l'entité active.
+    Refuse une page restée ouverte sur une autre entité (sinon le message irait
+    dans la mauvaise mémoire), et empêche de changer d'entité pendant l'écriture."""
+    @wraps(route)
+    def protegee():
+        vue = (request.get_json(silent=True) or {}).get("entite")
+        if vue and vue != config.ENTITE:
+            message = "Une autre entité est active maintenant. Recharge la page."
+            return jsonify({"ok": False, "message": message, "erreur": message}), 409
+        if not relance.entrer():
+            message = "Le serveur redémarre. Réessaie dans un instant."
+            return jsonify({"ok": False, "message": message, "erreur": message}), 503
+        try:
+            return route()
+        finally:
+            relance.sortir()
+    return protegee
+
 
 @app.route("/")
 def accueil():
@@ -33,6 +71,7 @@ def accueil():
         nom_entite=noms.get(config.ENTITE, config.ENTITE.replace("_", " ").title()),
         entites=actives,
         naissance=stats._lire_registre().get(config.ENTITE, {}).get("naissance", ""),
+        rappel=DEPART if OUBLI and OUBLI == memoire.dernier_id() and entite.a_raconter() else "",
     )
 
 
@@ -47,6 +86,7 @@ def admin():
 
 
 @app.route("/parler", methods=["POST"])
+@ecriture
 def parler():
     data = request.get_json() or {}
     msg = (data.get("message") or "").strip()
@@ -70,11 +110,13 @@ def parler():
 
 
 @app.route("/terminer", methods=["POST"])
+@ecriture
 def terminer():
     ok, message = entite.ecrire_journal_du_jour()
     return jsonify({"ok": ok, "message": message})
 
 @app.route("/resume-manuel", methods=["POST"])
+@ecriture
 def resume_manuel():
     try:
         print("[Résumé demandé. Backend forcé : ollama]", flush=True)
@@ -87,25 +129,40 @@ def resume_manuel():
         print(f"[Erreur resume : {e}]", flush=True)
         return jsonify({"ok": False, "message": f"Erreur : {e}"}), 500
 
+@app.route("/etat")
+def etat():
+    """Ce que la page doit savoir avant de changer d'entité, et pour attendre la relance."""
+    return jsonify({
+        "entite": config.ENTITE,
+        "depart": DEPART,
+        "occupe": relance.occupe(),
+        "a_raconter": entite.a_raconter(),
+    })
+
+
 @app.route("/basculer-entite", methods=["POST"])
 def basculer_entite():
-    import os
     data = request.get_json() or {}
     nom = (data.get("entite") or "").strip().lower()
     actives = dict(stats.entites_actives())
     if nom not in actives:
         return jsonify({"ok": False, "erreur": "entité inconnue ou non active (voir docs/registre.md)"}), 400
-    chemin = os.path.join(config.DOSSIER_DATA, "entite.txt")
+    if nom == config.ENTITE:
+        return jsonify({"ok": True, "relance": False})
+    if not relance.partir():
+        return jsonify({"ok": False, "erreur": OCCUPE}), 409
     try:
-        with open(chemin, "w", encoding="utf-8") as f:
+        with open(os.path.join(config.DOSSIER_DATA, "entite.txt"), "w", encoding="utf-8") as f:
             f.write(nom)
-        return jsonify({
-            "ok": True,
-            "entite": nom,
-            "message": f"Entité changée pour « {actives[nom]} ». Redémarrez le serveur (Ctrl+C, puis python app.py)."
-        })
-    except Exception as e:
+    except OSError as e:
+        relance.annuler()
         return jsonify({"ok": False, "erreur": str(e)}), 500
+    if relance.est_gardien():   # serveur lancé sans le gardien : personne ne le relancerait
+        relance.annuler()
+        return jsonify({"ok": False, "erreur": "entité choisie, mais il faut relancer le serveur à la main (Ctrl+C, puis python app.py)."})
+    print(f"[Changement d'entité : {actives[nom]}. Le serveur redémarre...]", flush=True)
+    relance.redemarrer()
+    return jsonify({"ok": True, "relance": True})
 
 @app.route("/basculer", methods=["POST"])
 def basculer():

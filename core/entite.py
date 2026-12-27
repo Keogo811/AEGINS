@@ -165,13 +165,18 @@ def evaluer_importance(msg_toi, msg_alice):
         return 1
 
 
+def a_raconter():
+    """Vrai si des messages ont été échangés depuis la dernière entrée de journal."""
+    return memoire.dernier_id() > journal.dernier_souvenir_raconte()
+
+
 def ecrire_journal_du_jour():
     """Écrit une entrée de journal et clôt la session.
     Retourne (ok, message). Refuse d'écrire si aucun nouveau message
     n'a été échangé depuis la dernière entrée : évite les doublons
     (plusieurs entrées sur la même conversation sur-pondèrent le résumé)."""
     dernier = memoire.dernier_id()
-    if dernier <= journal.dernier_souvenir_raconte():
+    if not a_raconter():
         # Rien de nouveau à raconter : au lieu de refaire le récit de la
         # même conversation (doublon), elle rumine une pensée courte.
         print("[rien de nouveau depuis le dernier journal : rumination]", flush=True)
