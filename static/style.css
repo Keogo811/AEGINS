@@ -153,6 +153,16 @@ button:disabled { cursor: wait; opacity: .5; }
 .annonce { margin: 1rem 0 0; padding: .7rem 1rem; font-size: 1rem; color: var(--texte); background: color-mix(in srgb, var(--or) 16%, var(--fond)); border: 1px solid color-mix(in srgb, var(--or) 55%, transparent); }
 #remonter { position: absolute; right: 2.6rem; bottom: 6.2rem; width: 2.6rem; height: 2.6rem; font-size: 1.2rem; background: var(--carte); border: 1px solid var(--or); color: var(--or-clair); }
 
+/* la question avant de changer d'entité */
+.question { margin: auto; width: min(35rem, calc(100vw - 2rem)); padding: 1.7rem 1.8rem 1.6rem; color: var(--texte); background: var(--carte); border: 1px solid var(--or); }
+.question::backdrop { background: color-mix(in srgb, var(--fond) 72%, transparent); }
+.question h2 { font: 400 1.8rem/1.1 Fell, Georgia, serif; color: var(--or-clair); margin: 0 0 .6rem; } .question p { line-height: 1.5; margin: 0 0 1.4rem; }
+.reponses { display: flex; flex-wrap: wrap; gap: .7rem; }
+.reponses button { padding: .7rem 1.1rem; font: inherit; font-size: 1rem; color: var(--texte); background: transparent; border: 1px solid var(--bordure); cursor: pointer; }
+.reponses button:hover:not(:disabled) { border-color: var(--or); } .reponses .principal { color: var(--fond); background: var(--or); border-color: var(--or); } .reponses .principal:hover:not(:disabled) { background: var(--or-clair); } .reponses button:disabled { opacity: .45; cursor: default; }
+[data-style="manga"] .question { border-width: 3px; } [data-style="manga"] .reponses button { border-width: 2px; }
+[data-style="figurine"] .question { border-width: 4px; } [data-style="figurine"] .reponses button { border: 3px solid var(--f2); }
+
 #formulaire { display: flex; gap: .8rem; align-items: stretch; }
 #saisie { flex: 1; min-width: 0; padding: .85rem 1.1rem; font-size: 1.08rem; background: var(--carte); border: 1px solid color-mix(in srgb, var(--or) 45%, transparent); outline: 0; transition: border-color .2s; }
 #saisie:focus { border-color: var(--teinte); }
