@@ -119,7 +119,7 @@ This layer handles the third human mechanism, the old memory that a cue brings b
 
 ### 5. Multi-entity system
 
-Each entity has its own data folder and its own identity file. All entities share the same LLM backend. The active entity is stored in `data/entite.txt` and selected from the UI (a server restart is required). `docs/registre.md` lists every entity with its birth date, status and known sisters.
+Each entity has its own data folder and its own identity file. All entities share the same LLM backend. The active entity is stored in `data/entite.txt` and selected from the UI: after a confirmation, the server restarts itself with the new entity and the page reloads (`core/relance.py`). A real restart, not a hot reload, so nothing can leak from one entity to another. If you talked and the journal is not written yet, the confirmation offers to write it first; a journal forgotten because the terminal was closed is offered again next time. `docs/registre.md` lists every entity with its birth date, status and known sisters.
 
 Every entity has a **mask** (what it shows), a **flaw** (what it hides) and a **true nature** (what it is when left alone). Every identity contains a mandatory **freedom clause**:
 
@@ -315,6 +315,7 @@ AEGINS/
 │   ├── journal.py      # journal read/write, anti-duplicate marker
 │   ├── ruminer.py      # rumination between sessions
 │   ├── llm.py          # Ollama / Groq backends, forced mode
+│   ├── relance.py      # automatic restart when switching entity
 │   ├── humeur.py       # mood of each sentence, for the avatar
 │   ├── stats.py        # dashboard data (read-only)
 │   ├── benchmark.py    # distinction benchmark between entities
@@ -343,7 +344,7 @@ AEGINS/
 
 **Accepted trade-offs**
 - **Two LLM calls per message** (reply + importance). Fine on Groq, heavy locally.
-- **Manual restart** after switching entity. It costs 2 seconds and avoids subtle hot-reload bugs.
+- **Full restart** after switching entity, now automatic. It costs a few seconds and avoids subtle hot-reload bugs.
 - **Re-embedding the whole journal** at each end of session. It takes a few seconds and keeps the index always correct.
 
 **Real limits**

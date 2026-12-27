@@ -1,7 +1,7 @@
 # Rapport de projet — AEGINS
 ### Intelligence artificielle autonome, mémoire faillible et émergence de l'identité
 
-*Version du 27 décembre 2026, après l'arc 47.*
+*Version du 27 décembre 2026, après l'arc 49.*
 
 ---
 
@@ -121,7 +121,7 @@ Chaque entité a :
 - son propre fichier d'identité ;
 - le même backend LLM que les autres, qui est partagé.
 
-L'entité active est inscrite dans `data/entite.txt` et se choisit depuis l'interface (un redémarrage est nécessaire). Le registre `docs/registre.md` liste toutes les entités avec leur nom, leur date de naissance, leur statut et leurs sœurs connues. L'interface en tire ses boutons : une entité y apparaît si elle est `active` et possède un fichier d'identité.
+L'entité active est inscrite dans `data/entite.txt` et se choisit depuis l'interface : le serveur redémarre alors tout seul (voir 5.9). Le registre `docs/registre.md` liste toutes les entités avec leur nom, leur date de naissance, leur statut et leurs sœurs connues. L'interface en tire ses boutons : une entité y apparaît si elle est `active` et possède un fichier d'identité.
 
 **Principe de conception :** chaque entité doit avoir un **manque à combler**, pas un **rôle à jouer**. Un rôle figé produit une rébellion ou une caricature. Un manque produit une trajectoire.
 
@@ -156,7 +156,8 @@ Un serveur Flask local, avec une page HTML/CSS/JS, tourne sur le port 5000. Il e
 - conversation avec l'entité active, face à son avatar animé (voir 3.7) ;
 - affichage repliable du raisonnement interne (modèles locaux) ;
 - sous chaque réponse, **ce que l'échange devient en mémoire** : une jauge et un mot, *souvenir banal*, *souvenir notable* ou *moment fort*. Au survol, une phrase rappelle l'effet concret (il sort du contexte, il pourra revenir, il revient en priorité) ;
-- sélecteur de backend (Local / Groq) et sélecteur d'entité ;
+- sélecteur de backend (Local / Groq) et sélecteur d'entité, avec une confirmation avant de changer ;
+- rappel du journal : proposé au moment de changer d'entité si une conversation n'est pas encore racontée, et à l'ouverture suivante s'il a été oublié ;
 - bouton **♪** : active ou coupe les bruitages de parole ;
 - bouton **Journal** : écrit une entrée de journal, réindexe le RAG et clôt la session (sans nouveau message, l'entité rumine) ;
 - bouton **Résumé** : régénère le résumé de soi (forcé en local, 1 à 2 minutes).
@@ -194,7 +195,7 @@ Chaque entité a un visage en 3D, dessiné en temps réel dans le navigateur par
 ### 3.9. Organisation du dépôt
 
 - À la racine : `app.py` (serveur web), `aegins.py` (ligne de commande), `config.py` (réglages et chemins), `README.md`.
-- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, humeur, statistiques, benchmark, sauvegarde).
+- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, humeur, relance, statistiques, benchmark, sauvegarde).
 - `templates/` et `static/` : les pages, les styles, l'avatar (`static/avatar/`), les bruitages et les polices.
 - `outils/visages.py` : fabrique les visages 3D. Il ne sert que pour en changer un ou en ajouter un.
 - `docs/` : ce rapport, la vision, le registre, la présentation, les notes, les images du README.
@@ -217,7 +218,7 @@ Tous les chemins partent de `config.RACINE` : on peut lancer les commandes depui
 - Rappel par association grâce au RAG sur le journal, avec garde-fous anti-cristallisation.
 - Rumination manuelle entre les sessions.
 - Bascule entre deux cerveaux (local / distant).
-- Bascule entre entités (Alice / Elise / Gloria).
+- Bascule entre entités (Alice / Elise / Gloria), avec confirmation et redémarrage automatique.
 - Sœurs connues garanties à chaque message.
 - Sauvegarde et restauration des données privées (`python aegins.py sauvegarde`).
 - Accès depuis le téléphone sur le réseau local, avec authentification.
@@ -298,11 +299,18 @@ Seuil fixé à **0.55** : seules les associations fortes passent. Une question b
 
 **Solution :** `debug=False`, plus une authentification HTTP Basic sur toutes les routes. Limite restante : les identifiants circulent en clair (HTTP).
 
-### 5.9. Le redémarrage manuel après un changement d'entité
+### 5.9. Changer d'entité sans mélanger les mémoires
 
 **Problème :** recharger l'entité à chaud introduit des bugs subtils (état résiduel, contexte mélangé).
 
-**Solution :** un redémarrage manuel est requis. Il coûte 2 secondes : simplicité et fiabilité avant fluidité.
+**Solution :** un vrai redémarrage, longtemps fait à la main, maintenant automatique (`core/relance.py`). `python app.py` lance un petit gardien, qui lance le serveur et le relance à chaque changement. La page attend, puis se recharge. Quelques secondes d'attente, contre la certitude que rien ne passe d'une entité à l'autre.
+
+**Garde-fous :**
+- une confirmation, pour qu'un appui involontaire ne change rien ;
+- pas de changement pendant qu'une réponse, un journal ou un résumé s'écrit ;
+- une page restée ouverte sur une autre entité est refusée : son message irait dans la mauvaise mémoire.
+
+**Le journal est proposé, pas automatique.** Un journal écrit à chaque passage remplirait le résumé de soi d'entrées vides, ou déclencherait des ruminations nées d'un clic. S'il est oublié (Ctrl+C, fenêtre fermée), il est proposé à l'ouverture suivante. Compromis : il porte la date de son écriture, pas celle de la conversation.
 
 ### 5.10. Le journal en double
 
@@ -387,7 +395,8 @@ Il s'agit d'observations, pas de preuves. Elles portent sur peu d'entités et pe
 
 **Limites assumées (compromis acceptés) :**
 - Deux appels au modèle par message (réponse + importance) : acceptable sur Groq, lourd en local.
-- Redémarrage manuel après un changement d'entité : 2 secondes.
+- Redémarrage complet, automatique, après un changement d'entité : quelques secondes.
+- Journal écrit en retard s'il a été oublié : daté du jour de l'écriture, et sans la mise en pause des échos entendus pendant la conversation oubliée.
 - Revectorisation complète du journal à chaque fin de session : quelques secondes, mais l'index est toujours juste.
 
 **Limites réelles, à traiter :**
