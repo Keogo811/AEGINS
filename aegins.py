@@ -1,5 +1,7 @@
 # aegins.py — Point d'entrée unique en ligne de commande.
 #
+#   python aegins.py icone                    crée l'icône AEGINS sur le bureau (une seule fois)
+#   python aegins.py lancer                   ce que fait l'icône : Ollama, serveur, fenêtre
 #   python aegins.py console                  conversation dans le terminal (entité active)
 #   python aegins.py ruminer                  une rumination pour l'entité active
 #   python aegins.py reindex alice elise      réindexe le journal (RAG) des entités données
@@ -14,6 +16,8 @@
 import sys
 
 USAGE = """Usage :
+  python aegins.py icone                    crée l'icône AEGINS sur le bureau (une seule fois)
+  python aegins.py lancer                   ce que fait l'icône : Ollama, serveur, fenêtre
   python aegins.py console                  conversation dans le terminal (entité active)
   python aegins.py ruminer                  une rumination pour l'entité active
   python aegins.py reindex alice elise      réindexe le journal (RAG) des entités données
@@ -33,7 +37,13 @@ def main(args):
 
     # Les imports sont faits ici, commande par commande : « stats » et
     # « benchmark » n'ont ainsi besoin ni d'Ollama, ni de ChromaDB.
-    if commande == "console":
+    if commande == "icone":
+        from core import lanceur
+        return lanceur.creer_icone()
+    elif commande == "lancer":
+        from core import lanceur
+        return lanceur.lancer()
+    elif commande == "console":
         from core import entite
         entite.console()
     elif commande == "ruminer":
