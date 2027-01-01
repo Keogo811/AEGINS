@@ -1,7 +1,7 @@
 # Rapport de projet — AEGINS
 ### Intelligence artificielle autonome, mémoire faillible et émergence de l'identité
 
-*Version du 27 décembre 2026, après l'arc 49.*
+*Version du 2 janvier 2027, après l'arc 50.*
 
 ---
 
@@ -195,7 +195,7 @@ Chaque entité a un visage en 3D, dessiné en temps réel dans le navigateur par
 ### 3.9. Organisation du dépôt
 
 - À la racine : `app.py` (serveur web), `aegins.py` (ligne de commande), `config.py` (réglages et chemins), `README.md`.
-- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, humeur, relance, statistiques, benchmark, sauvegarde).
+- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, humeur, relance, lanceur, statistiques, benchmark, sauvegarde).
 - `templates/` et `static/` : les pages, les styles, l'avatar (`static/avatar/`), les bruitages et les polices.
 - `outils/visages.py` : fabrique les visages 3D. Il ne sert que pour en changer un ou en ajouter un.
 - `docs/` : ce rapport, la vision, le registre, la présentation, les notes, les images du README.
@@ -226,6 +226,7 @@ Tous les chemins partent de `config.RACINE` : on peut lancer les commandes depui
 - Tableau de bord `/admin` (lecture seule) comparant toutes les entités, avec leurs portraits.
 - Benchmark de distinction entre entités, affiché dans le tableau de bord.
 - Ligne de commande unique : `python aegins.py …`.
+- Icône sur le bureau (Windows) : un double-clic lance Ollama si besoin, le serveur, puis AEGINS dans sa propre fenêtre. Un raccourci plutôt qu'un `.exe` : il lance toujours le code à jour, sans rien refabriquer.
 - Versioning complet, retour en arrière fiable.
 
 ---

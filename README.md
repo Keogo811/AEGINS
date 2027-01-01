@@ -286,6 +286,8 @@ python app.py
 # then open http://127.0.0.1:5000  (or http://<PC-IP>:5000 from a phone)
 ```
 
+On Windows, `python aegins.py icone` puts an AEGINS icon on the desktop. A double-click then starts Ollama if needed, starts the server and opens AEGINS in its own window. Closing the minimised terminal stops it.
+
 Other useful commands:
 
 ```bash
@@ -316,6 +318,7 @@ AEGINS/
 │   ├── ruminer.py      # rumination between sessions
 │   ├── llm.py          # Ollama / Groq backends, forced mode
 │   ├── relance.py      # automatic restart when switching entity
+│   ├── lanceur.py      # desktop icon and one-click start (Windows)
 │   ├── humeur.py       # mood of each sentence, for the avatar
 │   ├── stats.py        # dashboard data (read-only)
 │   ├── benchmark.py    # distinction benchmark between entities

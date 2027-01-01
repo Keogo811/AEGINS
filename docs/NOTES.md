@@ -2,6 +2,13 @@
 
 ## Lancer AEGINS sur le PC
 
+Avec l'icône du bureau : double-clic. Le terminal reste réduit dans la barre
+des tâches ; le fermer arrête AEGINS. Fermer la fenêtre d'AEGINS n'arrête rien.
+Pour créer l'icône (une seule fois, ou si le dossier a changé de place) :
+`python aegins.py icone`
+
+À la main :
+
 ```
 cd C:\Users\aegin\AEGINS
 python app.py
@@ -12,6 +19,7 @@ Tableau de bord : `http://127.0.0.1:5000/admin`
 
 Pour arrêter : `Ctrl + C` dans PowerShell.
 
+L'icône lance Ollama s'il ne tourne pas ; à la main, il faut y penser.
 Ollama doit tourner (modèles locaux + `bge-m3` pour le RAG), même quand
 le cerveau actif est Groq : le RAG utilise toujours Ollama.
 
