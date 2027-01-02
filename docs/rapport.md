@@ -1,7 +1,7 @@
 # Rapport de projet — AEGINS
 ### Intelligence artificielle autonome, mémoire faillible et émergence de l'identité
 
-*Version du 2 janvier 2027, après l'arc 50.*
+*Version du 2 janvier 2027, après l'arc 52.*
 
 ---
 
@@ -150,7 +150,7 @@ Chaque identité contient obligatoirement une **clause de liberté** : « Ceci e
 
 ### 3.6. Interface web
 
-Un serveur Flask local, avec une page HTML/CSS/JS, tourne sur le port 5000. Il est accessible depuis le PC et depuis tout appareil du réseau local (téléphone, tablette), et protégé par une authentification HTTP Basic.
+Un serveur Flask local, avec une page HTML/CSS/JS, tourne sur le port 5000. Il est accessible depuis le PC et depuis tout appareil du réseau local (téléphone, tablette), et protégé par une page de connexion (voir 5.8).
 
 **Fonctionnalités :**
 - conversation avec l'entité active, face à son avatar animé (voir 3.7) ;
@@ -186,7 +186,7 @@ Chaque entité a un visage en 3D, dessiné en temps réel dans le navigateur par
 
 ### 3.8. Tableau de bord et benchmark
 
-**Tableau de bord** (`/admin`, lecture seule, même authentification). D'abord une fiche par entité, côte à côte : portrait, messages, jours actifs, mots par réponse, importance des souvenirs (mêmes mots et mêmes couleurs que dans la conversation), activité par jour et résumé de soi actuel. Ensuite les tableaux : comparaison (périodes, journal, ruminations, échos en pause) et dernier benchmark, où un trait marque le hasard sur chaque barre. Il suit l'apparence choisie dans la conversation.
+**Tableau de bord** (`/admin`, lecture seule, même authentification). D'abord une fiche par entité, côte à côte : portrait, messages, jours actifs, mots par réponse, importance des souvenirs (mêmes mots et mêmes couleurs que dans la conversation), activité par jour, résumé de soi actuel et dernier journal (suivi de la rumination, s'il y en a eu une depuis). Ensuite les tableaux : comparaison (périodes, journal, ruminations, échos en pause) et dernier benchmark, où un trait marque le hasard sur chaque barre. Il suit l'apparence choisie dans la conversation.
 
 **Benchmark de distinction** (`python aegins.py benchmark`) : un classifieur bayésien naïf, en Python pur, tente de deviner quelle entité a écrit chaque texte. Il est validé en « leave-one-out », avec les prénoms masqués. Deux corpus (journal, réponses) sont testés en deux variantes : *tous les mots* et *style seul* (mots-outils). Les résultats sont enregistrés dans `data/benchmarks/` et affichés dans le tableau de bord. Deux compléments servent quand les entités ne sont pas comparables telles quelles :
 - **à effectif égal** : le même nombre de textes pour chacune, pour qu'une entité récente ne soit pas écrasée par les autres ;
@@ -195,7 +195,7 @@ Chaque entité a un visage en 3D, dessiné en temps réel dans le navigateur par
 ### 3.9. Organisation du dépôt
 
 - À la racine : `app.py` (serveur web), `aegins.py` (ligne de commande), `config.py` (réglages et chemins), `README.md`.
-- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, humeur, relance, lanceur, statistiques, benchmark, sauvegarde).
+- `core/` : le cœur (entité, mémoire, journal, RAG, résumé, rumination, moteurs, humeur, accès, relance, lanceur, statistiques, benchmark, sauvegarde).
 - `templates/` et `static/` : les pages, les styles, l'avatar (`static/avatar/`), les bruitages et les polices.
 - `outils/visages.py` : fabrique les visages 3D. Il ne sert que pour en changer un ou en ajouter un.
 - `docs/` : ce rapport, la vision, le registre, la présentation, les notes, les images du README.
@@ -221,7 +221,7 @@ Tous les chemins partent de `config.RACINE` : on peut lancer les commandes depui
 - Bascule entre entités (Alice / Elise / Gloria), avec confirmation et redémarrage automatique.
 - Sœurs connues garanties à chaque message.
 - Sauvegarde et restauration des données privées (`python aegins.py sauvegarde`).
-- Accès depuis le téléphone sur le réseau local, avec authentification.
+- Accès depuis le téléphone sur le réseau local, avec page de connexion animée.
 - Bouton Journal sans doublon : rumination quand il n'y a rien de nouveau.
 - Tableau de bord `/admin` (lecture seule) comparant toutes les entités, avec leurs portraits.
 - Benchmark de distinction entre entités, affiché dans le tableau de bord.
@@ -298,7 +298,13 @@ Seuil fixé à **0.55** : seules les associations fortes passent. Une question b
 
 **Problème :** le serveur tournait en `debug=True` sur `0.0.0.0`. Le débogueur Flask permet d'exécuter du code à distance, et il passe avant l'authentification.
 
-**Solution :** `debug=False`, plus une authentification HTTP Basic sur toutes les routes. Limite restante : les identifiants circulent en clair (HTTP).
+**Solution :** `debug=False`, plus une page de connexion devant tout le site (`core/acces.py`), qui remplace l'authentification HTTP Basic des débuts :
+- un cookie de session signé, effacé à la fermeture du navigateur, ou gardé 30 jours si on le demande ;
+- une pause de 30 secondes après cinq essais ratés ;
+- changer le mot de passe déconnecte tous les appareils ;
+- avant la connexion, seule cette page est lisible. Elle ne dit rien des entités.
+
+Limite restante : le mot de passe circule en clair (HTTP).
 
 ### 5.9. Changer d'entité sans mélanger les mémoires
 

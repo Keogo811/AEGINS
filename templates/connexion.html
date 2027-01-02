@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#0b0a14">
+    <title>AEGINS</title>
+    <link rel="icon" href="/static/icone.svg">
+    <link rel="stylesheet" href="/static/connexion.css">
+</head>
+<body>
+
+<canvas id="fleur" aria-hidden="true"></canvas>
+
+<main>
+    <h1>AEGINS</h1>
+    <p class="question">Qui est là ?</p>
+    <form id="porte" method="post">
+        <label for="identifiant">Identifiant</label>
+        <input id="identifiant" name="identifiant" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+        <label for="motdepasse">Mot de passe</label>
+        <input id="motdepasse" name="motdepasse" type="password" autocomplete="current-password" required>
+        <label class="rester"><input name="rester" type="checkbox" value="oui"> Rester connecté 30 jours sur cet appareil</label>
+        <button type="submit">Entrer</button>
+        <p id="erreur" role="alert"></p>
+    </form>
+</main>
+
+<script type="module" src="/static/connexion.js"></script>
+</body>
+</html>

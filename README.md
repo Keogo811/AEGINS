@@ -127,7 +127,10 @@ Every entity has a **mask** (what it shows), a **flaw** (what it hides) and a **
 
 ### 6. Web interface (`app.py`, `templates/`, `static/`)
 
-A Flask server runs on port 5000 and is reachable from the PC and from any phone or tablet on the same network. It is protected by HTTP Basic authentication.
+A Flask server runs on port 5000 and is reachable from the PC and from any phone or tablet on the same network. Everything sits behind a login page (`core/acces.py`): a signed session cookie, a pause after five failed attempts, and nothing but that page readable before logging in.
+
+![The login page: a red spider lily opens above dark water, drawn live in the browser](docs/images/login.webp)
+
 
 - Conversation with the active entity, facing her animated avatar (see below)
 - Collapsible internal reasoning (local models)
@@ -136,7 +139,7 @@ A Flask server runs on port 5000 and is reachable from the PC and from any phone
 - Backend selector (Local / Groq) and entity selector (built from `docs/registre.md`: every `active` entity with an identity file gets a button)
 - **Journal** button: writes a journal entry, reindexes the RAG and closes the session. If nothing new was said since the last entry, the entity ruminates instead (a short `[rumination]` thought) rather than retelling the same conversation. A further click with nothing new does nothing
 - **Résumé** button: regenerates the self-summary (forced local, takes 1–2 min)
-- **Dashboard** (`/admin`, read-only): all entities side by side. Portrait, messages, active days, reply length, importance of memories, activity per day, current self-summary, then comparison tables and the latest benchmark
+- **Dashboard** (`/admin`, read-only): all entities side by side. Portrait, messages, active days, reply length, importance of memories, activity per day, current self-summary, latest journal entry, then comparison tables and the latest benchmark
 
 ![The dashboard: one card per entity, side by side](docs/images/dashboard.webp)
 
@@ -317,6 +320,7 @@ AEGINS/
 │   ├── journal.py      # journal read/write, anti-duplicate marker
 │   ├── ruminer.py      # rumination between sessions
 │   ├── llm.py          # Ollama / Groq backends, forced mode
+│   ├── acces.py        # login page, session, failed-attempt limit
 │   ├── relance.py      # automatic restart when switching entity
 │   ├── lanceur.py      # desktop icon and one-click start (Windows)
 │   ├── humeur.py       # mood of each sentence, for the avatar
@@ -351,7 +355,7 @@ AEGINS/
 - **Re-embedding the whole journal** at each end of session. It takes a few seconds and keeps the index always correct.
 
 **Real limits**
-- **Basic authentication over plain HTTP.** Credentials travel unencrypted: fine on a personal WiFi, not on a public one.
+- **Login over plain HTTP.** Credentials travel unencrypted: fine on a personal WiFi, not on a public one.
 - **Importance scoring is unreliable.** The fast model over-rates goodbyes.
 - **Moods are guessed from words.** Simple negations are handled; irony is not.
 - **The RAG reads only the journal**, not old conversations. Entities therefore confabulate about older days when pressed.
