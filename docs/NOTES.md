@@ -32,7 +32,8 @@ le cerveau actif est Groq : le RAG utilise toujours Ollama.
 5. Sur le téléphone, ouvrir : `http://[IP]:5000` (ex : `http://192.168.1.XX:5000`)
 
 Si Windows demande l'autorisation, accepter sur **réseaux privés uniquement**.
-L'authentification est la même que sur le PC. En HTTP, le mot de passe
+La page de connexion est la même que sur le PC ; « Rester connecté » évite de
+retaper le mot de passe pendant 30 jours. En HTTP, le mot de passe
 circule en clair : jamais sur un WiFi public.
 
 ## Fin de session
