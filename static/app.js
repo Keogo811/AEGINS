@@ -78,7 +78,7 @@ $('formulaire').addEventListener('submit', async e => {
   bloc('toi', 'Toi', msg); const attente = bloc('alice', nom, 'réfléchit…'); attente.classList.add('attente'); humeur('pensive', 1);
   try {
     const r = await fetch('/parler', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, entite }) });
-    if (r.status === 409 || r.status === 503) throw Error((await r.json()).erreur);
+    if ([401, 409, 503].includes(r.status)) throw Error((await r.json()).erreur);
     if (!r.ok) throw Error(r.status === 500 ? 'Le modèle n’a pas répondu (limite de tokens Groq atteinte ?). Le détail est dans la console du serveur.' : `Erreur ${r.status}`);
     const data = await r.json(); attente.remove(); if (data.pensee) blocPensee(data.pensee);
     souvenir(await dire(data), data.importance);

@@ -12,7 +12,6 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.error
 import urllib.request
 import webbrowser
 
@@ -31,14 +30,11 @@ _local = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def _aegins_repond():
-    """Vrai si c'est bien AEGINS qui répond (il demande le mot de passe, c'est normal)."""
+    """Vrai si c'est bien AEGINS qui répond, et pas un autre programme."""
     try:
-        _local.open(ADRESSE, timeout=2)
-    except urllib.error.HTTPError as e:
-        return "AEGINS" in (e.headers.get("WWW-Authenticate") or "")
+        return "X-Aegins" in _local.open(ADRESSE, timeout=2).headers
     except OSError:
-        pass
-    return False
+        return False
 
 
 def _ollama_repond():

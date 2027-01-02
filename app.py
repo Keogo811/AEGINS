@@ -9,23 +9,15 @@ from core import relance
 if __name__ == "__main__" and relance.est_gardien():
     sys.exit(relance.garder(__file__))
 
-from flask import Flask, render_template, request, jsonify, Response
+from flask import Flask, render_template, request, jsonify
 import config
-from core import memoire, entite, llm, stats, benchmark, humeur
+from core import acces, memoire, entite, llm, stats, benchmark, humeur
 
 app = Flask(__name__)
 
 from auth_key import AUTH_USER, AUTH_PASSWORD
 
-@app.before_request
-def verifier_auth():
-    auth = request.authorization
-    if not auth or auth.username != AUTH_USER or auth.password != AUTH_PASSWORD:
-        return Response(
-            "Authentification requise.",
-            401,
-            {"WWW-Authenticate": 'Basic realm="AEGINS"'}
-        )
+acces.proteger(app, AUTH_USER, AUTH_PASSWORD)
 
 memoire.initialiser()
 

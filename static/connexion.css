@@ -1,0 +1,35 @@
+/* La page de connexion : une nuit, un lycoris qui s'ouvre au-dessus de l'eau. Le dessin est dans connexion.js.
+   Seuls les fichiers de cette page sont lisibles sans être connecté : elle ne dépend donc pas de style.css. */
+@font-face { font-family: Fell; src: url(polices/fell.woff) format("woff"); font-display: swap; }
+@font-face { font-family: Fell; font-style: italic; src: url(polices/fell-italique.woff) format("woff"); font-display: swap; }
+@font-face { font-family: Gelasio; src: url(polices/gelasio.woff) format("woff"); font-weight: 400 700; font-display: swap; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --nuit: #0b0a14; --ivoire: #efe8d9; --brume: #aca3b4; --or: #cba65c; --or-clair: #ecd199; --rouge: #e0182f; color-scheme: dark; }
+html { height: 100%; background: var(--nuit); }
+body { min-height: 100%; display: grid; align-items: center; font: 400 1.05rem/1.5 Gelasio, Georgia, serif; color: var(--ivoire); overflow-x: hidden; }
+#fleur { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+main { position: relative; width: min(25rem, 100%); margin-left: clamp(1.5rem, 9vw, 10rem); padding: 2rem 0; transition: opacity .7s, transform .9s cubic-bezier(.5, 0, .8, .4); }
+h1 { font: 400 clamp(4.2rem, 8.4vw, 8rem)/.9 Fell, Georgia, serif; letter-spacing: .03em; margin-left: -.04em; white-space: nowrap; }
+.question { font: italic 400 clamp(1.4rem, 2.2vw, 1.9rem)/1.2 Fell, Georgia, serif; color: var(--or-clair); margin: .9rem 0 2.2rem; }
+label { display: block; color: var(--brume); font-size: .98rem; margin-bottom: .3rem; }
+input:not([type="checkbox"]) { width: 100%; padding: .75rem .9rem; margin-bottom: 1.15rem; font: inherit; font-size: 1.1rem; color: var(--ivoire); background: rgba(11, 10, 20, .72); border: 1px solid #4a4062; border-radius: 0; transition: border-color .2s; }
+input:not([type="checkbox"]):focus { outline: none; border-color: var(--or); box-shadow: 0 0 0 1px var(--or); }
+input:-webkit-autofill { -webkit-text-fill-color: var(--ivoire); box-shadow: inset 0 0 0 100px #141122; caret-color: var(--ivoire); }
+.rester { display: flex; align-items: center; gap: .6rem; margin: .1rem 0 1.5rem; cursor: pointer; }
+.rester input { width: 1.1rem; height: 1.1rem; accent-color: var(--or); } .rester input:focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+button { width: 100%; padding: .85rem; font: 400 1.35rem/1 Fell, Georgia, serif; color: #17111f; background: var(--or); border: 0; cursor: pointer; transition: background .2s; }
+button:hover:not(:disabled), button:focus-visible { background: var(--or-clair); } button:focus-visible { outline: 2px solid var(--ivoire); outline-offset: 3px; } button:disabled { cursor: default; opacity: .7; }
+#erreur { min-height: 1.6rem; margin-top: .9rem; color: #ff9a92; }
+
+/* la porte s'ouvre : la fleur envahit l'écran, le reste s'efface */
+.entre main { opacity: 0; transform: translateX(-2rem); pointer-events: none; }
+body::after { content: ""; position: fixed; inset: 0; background: var(--nuit); opacity: 0; pointer-events: none; transition: opacity .6s .75s; } .entre body::after { opacity: 1; }
+
+@media (max-width: 860px) {
+    body { align-items: end; } main { margin: 0 auto; padding: 46vh 1.4rem 1.2rem; }
+    h1 { font-size: clamp(3.4rem, 17vw, 5rem); } .question { margin: .4rem 0 1.1rem; } input:not([type="checkbox"]) { margin-bottom: .8rem; } .rester { margin-bottom: 1rem; }
+}
+@media (max-height: 640px) and (max-width: 860px) { main { padding-top: 1.5rem; } }
+@media (prefers-reduced-motion: reduce) { main, body::after { transition: none; } }
