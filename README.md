@@ -1,4 +1,7 @@
 # AEGINS 🧠
+
+**English** · [Français](README.fr.md)
+
 ### Autonomous AI Entities — Memory, Identity, and the Emergence of Self
 
 > *"Memory is not just storage; it is the foundation of identity."*
@@ -26,7 +29,7 @@ The project does not assume consciousness. It observes its correlates instead: s
 | | |
 |---|---|
 | **Status** | Active research prototype. Four entities (one archived, three active). |
-| **Interface** | An animated login page, a conversation with a live 3D face, and a read-only dashboard. Starts from a desktop icon. |
+| **Interface** | An animated login page, a conversation with a live 3D face, and a read-only dashboard. Starts from a desktop icon. It is in French. |
 | **Budget** | 0 €. Free API tier and local models only. |
 | **Stack** | Python, Flask, SQLite, ChromaDB, Ollama, Groq. Vanilla JavaScript and WebGL for the interface, no front-end library. |
 | **Runs on** | One Windows PC. Reachable from any device on the local network. |
