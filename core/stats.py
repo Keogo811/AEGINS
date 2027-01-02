@@ -123,9 +123,22 @@ def _stats_memoire(chemin_db):
     }
 
 
+MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+        "septembre", "octobre", "novembre", "décembre")
+
+
+def _date_lisible(titre):
+    """« ## 2026-12-12 15:40 » devient « 12 décembre 2026 à 15:40 »."""
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?", titre)
+    if not m or not 1 <= int(m[2]) <= 12:
+        return ""
+    jour = "1er" if m[3] == "01" else str(int(m[3]))
+    return f"{jour} {MOIS[int(m[2]) - 1]} {m[1]}" + (f" à {m[4]}" if m[4] else "")
+
+
 def _stats_journal(chemin_journal):
     """Entrées de journal, ruminations, longueur moyenne, dernière entrée."""
-    resultat = {"entrees": 0, "ruminations": 0, "mots_moyens": 0, "derniere": "—"}
+    resultat = {"entrees": 0, "ruminations": 0, "mots_moyens": 0, "derniere": "—", "dernier_texte": "", "dernier_quand": "", "rumination": None}
     if not os.path.exists(chemin_journal):
         return resultat
     with open(chemin_journal, "r", encoding="utf-8") as f:
@@ -139,10 +152,14 @@ def _stats_journal(chemin_journal):
         contenu = "\n".join(lignes[1:]).strip()
         if not contenu:
             continue
+        quand = _date_lisible(titre)
         if "[rumination]" in titre:
             resultat["ruminations"] += 1
+            resultat["rumination"] = {"quand": quand, "texte": contenu}
         else:
             resultat["entrees"] += 1
+            resultat["dernier_texte"], resultat["dernier_quand"] = contenu, quand
+            resultat["rumination"] = None   # on ne garde que celle qui suit ce journal
             mots.append(_nb_mots(contenu))
         date = re.findall(r"\d{4}-\d{2}-\d{2}", titre)
         if date:

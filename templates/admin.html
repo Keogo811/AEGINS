@@ -21,6 +21,7 @@
     <div class="reglages">
         {% include "_apparence.html" %}
         <a href="/" class="lien-admin">Conversation</a>
+        <form method="post" action="/deconnexion"><button type="submit" class="lien-admin">Se déconnecter</button></form>
     </div>
 </header>
 
@@ -76,6 +77,19 @@
                 <p class="resume long" tabindex="0">{{ e.resume }}</p>
             {% else %}
                 <p class="vide">Pas encore de résumé.</p>
+            {% endif %}
+
+            <h4>Son dernier journal{% if e.journal.dernier_quand %}, le {{ e.journal.dernier_quand }}{% endif %}</h4>
+            {% if e.journal.dernier_texte %}
+                <div class="resume long journal" tabindex="0">
+                    <p>{{ e.journal.dernier_texte }}</p>
+                    {% if e.journal.rumination %}
+                    <p class="suite">Puis une rumination, le {{ e.journal.rumination.quand }}</p>
+                    <p>{{ e.journal.rumination.texte }}</p>
+                    {% endif %}
+                </div>
+            {% else %}
+                <p class="vide">Pas encore de journal.</p>
             {% endif %}
         </article>
         {% endfor %}

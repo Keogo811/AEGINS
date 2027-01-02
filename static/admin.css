@@ -1,7 +1,7 @@
 /* Le tableau de bord. Mêmes trois apparences que la conversation ; les couleurs viennent de style.css. */
 body { font-size: 17px; background: linear-gradient(var(--fond-haut), var(--fond) 46rem) no-repeat var(--fond); overflow-x: hidden; }
 .admin { max-width: 1240px; margin: 0 auto; padding: 0 1.5rem 5rem; }
-.bandeau.fixe { position: sticky; top: 0; z-index: 5; }
+.bandeau.fixe { position: sticky; top: 0; z-index: 5; } [data-style="gravure"] .bandeau.fixe { background: var(--fond-haut); }
 .intro { padding: 2.6rem 0 1.8rem; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .6rem 2rem; }
 .intro h2 { font: 400 clamp(2.2rem, 5vw, 3.4rem)/1 Fell, Georgia, serif; margin: 0; color: var(--texte); }
 .intro p { color: var(--texte-doux); font-style: italic; }
@@ -31,6 +31,8 @@ code { font-family: Consolas, monospace; font-size: .85em; color: var(--or-clair
 .activite span { flex: 1; max-width: 26px; min-height: 3px; background: currentColor; }
 .jours { display: flex; justify-content: space-between; font-size: .84rem; color: var(--texte-doux); padding-top: .3rem; }
 .resume { font-style: italic; line-height: 1.55; font-size: 1rem; } .resume.long { max-height: 12.4em; overflow-y: auto; scrollbar-width: thin; }
+
+.journal { border-left: 2px solid var(--c, var(--or)); padding-left: .9rem; } .journal p { white-space: pre-line; overflow-wrap: anywhere; } .journal .suite { font-style: normal; font-size: .9rem; color: var(--texte-doux); margin: .8rem 0 .2rem; }
 
 /* ---------- les tableaux ---------- */
 .tableau { overflow-x: auto; background: var(--carte); border: 1px solid var(--bordure); }
