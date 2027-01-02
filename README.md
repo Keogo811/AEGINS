@@ -9,7 +9,13 @@ Most LLM applications are transactional: you ask, you get an answer, the context
 
 The project does not assume consciousness. It observes its correlates instead: self-narrative, meta-representation, refusal and choice. It does not try to decide between phenomenal and functional consciousness. It builds the conditions and watches.
 
+![The login page: a red spider lily opens above dark water, drawn live in the browser](docs/images/login.webp)
+
+*The way in. The red spider lily is drawn live: it brightens as you type, folds and sheds petals on a wrong password, and opens fully on the right one.*
+
 ![The conversation page: Alice, her mood, and the memory each exchange leaves](docs/images/conversation.webp)
+
+*A conversation with Alice: her face follows her words, and each exchange shows what it becomes in memory.*
 
 <sub>All screenshots use invented demo data. Real conversations, journals and self-summaries stay private.</sub>
 
@@ -20,7 +26,7 @@ The project does not assume consciousness. It observes its correlates instead: s
 | | |
 |---|---|
 | **Status** | Active research prototype. Four entities (one archived, three active). |
-| **Interface** | A conversation with an animated 3D face, and a read-only dashboard. |
+| **Interface** | An animated login page, a conversation with a live 3D face, and a read-only dashboard. Starts from a desktop icon. |
 | **Budget** | 0 €. Free API tier and local models only. |
 | **Stack** | Python, Flask, SQLite, ChromaDB, Ollama, Groq. Vanilla JavaScript and WebGL for the interface, no front-end library. |
 | **Runs on** | One Windows PC. Reachable from any device on the local network. |
@@ -127,10 +133,14 @@ Every entity has a **mask** (what it shows), a **flaw** (what it hides) and a **
 
 ### 6. Web interface (`app.py`, `templates/`, `static/`)
 
-A Flask server runs on port 5000 and is reachable from the PC and from any phone or tablet on the same network. Everything sits behind a login page (`core/acces.py`): a signed session cookie, a pause after five failed attempts, and nothing but that page readable before logging in.
+A Flask server runs on port 5000 and is reachable from the PC and from any phone or tablet on the same network. Everything sits behind the login page (`core/acces.py`):
 
-![The login page: a red spider lily opens above dark water, drawn live in the browser](docs/images/login.webp)
+- a signed session cookie, dropped when the browser closes, or kept 30 days on request;
+- a 30-second pause after five failed attempts;
+- changing the password logs every device out;
+- before logging in, only that page can be read, and it says nothing about the entities.
 
+Once inside:
 
 - Conversation with the active entity, facing her animated avatar (see below)
 - Collapsible internal reasoning (local models)
@@ -294,6 +304,7 @@ On Windows, `python aegins.py icone` puts an AEGINS icon on the desktop. A doubl
 Other useful commands:
 
 ```bash
+python aegins.py icone                   # desktop icon (Windows, once)
 python aegins.py console                 # console version (active entity)
 python aegins.py reindex alice elise     # reindex the journals (RAG)
 python aegins.py ruminer                 # one rumination for the active entity
@@ -309,8 +320,8 @@ python aegins.py restaurer <file.zip>    # restore data/ (server stopped; old da
 
 ```
 AEGINS/
-├── app.py              # Flask server (web interface, dashboard), authentication
-├── aegins.py           # command line: console, ruminer, reindex, stats, benchmark, backup
+├── app.py              # Flask server (conversation, dashboard)
+├── aegins.py           # command line: desktop icon, console, ruminer, reindex, stats, benchmark, backup
 ├── config.py           # settings: models, memory sizes, project paths
 ├── core/
 │   ├── entite.py       # entity core: system prompt, history, journal, importance
@@ -328,9 +339,10 @@ AEGINS/
 │   ├── benchmark.py    # distinction benchmark between entities
 │   └── sauvegarde.py   # backup / restore of data/
 ├── identites/          # founding identities (versioned)
-├── templates/          # pages: conversation, dashboard
+├── templates/          # pages: login, conversation, dashboard
 ├── static/
 │   ├── app.js, style.css, admin.css
+│   ├── connexion.js, connexion.css   # login page and its spider lily
 │   ├── voix.js         # synthesised speech sounds
 │   ├── avatar/         # WebGL engine, faces, muscles, idle life
 │   └── polices/        # self-hosted fonts
@@ -342,7 +354,7 @@ AEGINS/
 │   ├── presentation.md # project presentation (French)
 │   ├── NOTES.md        # running, phone access, Git
 │   └── images/         # screenshots of this README (demo data)
-└── data/               # PRIVATE, gitignored: memory, journals, summaries, ChromaDB, benchmarks
+└── data/               # PRIVATE, gitignored: memory, journals, summaries, ChromaDB, benchmarks, session key
 ```
 
 ---
